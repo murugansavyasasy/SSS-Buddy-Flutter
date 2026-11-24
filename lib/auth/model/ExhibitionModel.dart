@@ -120,17 +120,35 @@ const demoVideoLanguages = <String, List<String>>{
 };
 
 /// From the Management Videos list (GET api/mobile/GetVideos), the first
-/// video whose name mentions each language, in [demoVideoLanguages] order.
-/// Languages with no matching video are left out.
-List<DemoVideoLink> pickDemoVideoLinks(List<Managementvideosmodel> videos) => [
-      for (final lang in demoVideoLanguages.entries)
-        for (final v in videos
-            .where((v) =>
-                v.videoURL.trim().isNotEmpty &&
-                lang.value.any((w) => v.videoName.toLowerCase().contains(w)))
-            .take(1))
-          (label: lang.key, url: v.videoURL.trim()),
-    ];
+/// video whose name mentions each language, in [demoVideoLanguages] order,
+/// after the [extra] links (e.g. a fixed English video), which are always
+/// sent too. Languages with no matching video are left out; a URL already
+/// in the list is not repeated.
+List<DemoVideoLink> pickDemoVideoLinks(
+  List<Managementvideosmodel> videos, {
+  List<DemoVideoLink> extra = const [],
+}) {
+  final out = <DemoVideoLink>[];
+  final seen = <String>{};
+  void add(String label, String url) {
+    final u = url.trim();
+    if (u.isNotEmpty && seen.add(u)) out.add((label: label, url: u));
+  }
+
+  for (final e in extra) {
+    add(e.label, e.url);
+  }
+  for (final lang in demoVideoLanguages.entries) {
+    for (final v in videos
+        .where((v) =>
+            v.videoURL.trim().isNotEmpty &&
+            lang.value.any((w) => v.videoName.toLowerCase().contains(w)))
+        .take(1)) {
+      add(lang.key, v.videoURL);
+    }
+  }
+  return out;
+}
 
 /// Link that opens a chat with [number] and a prefilled message carrying
 /// the demo [videos]: the WhatsApp app, or WhatsApp Web in the browser when
@@ -184,15 +202,62 @@ class Attendee {
   final String name;
   final String mobile;
 
-  const Attendee({required this.name, required this.mobile});
+  /// SCORE user id. Empty for an older typed entry that is not a SCORE user.
+  final String userId;
+  final String roleName;
+
+  const Attendee({required this.name, required this.mobile, this.userId = '', this.roleName = ''});
 
   factory Attendee.fromJson(Map<String, dynamic> j) => Attendee(
         name: _str(j, ['name', 'Name', 'attendeeName', 'memberName']),
         mobile: normalizeIndianMobile(
             _str(j, ['mobile', 'Mobile', 'mobileNumber', 'phone', 'number'])),
+        userId: _str(j, ['userId', 'UserId']),
+        roleName: _str(j, ['roleName', 'RoleName']),
       );
 
+  /// True when this attendee is a SCORE user (can be sent as an id).
+  bool get isLinked => userId.isNotEmpty;
+
   Map<String, dynamic> toJson() => {'name': name, 'mobile': mobile};
+}
+
+/// One active SCORE user offered as a travelling-team member
+/// (GET /exhibitions/attendee-options). Attendees are picked, never typed.
+class AttendeeOption {
+  final String id;
+  final String name;
+  final String employeeId;
+  final String roleName;
+  final String phone;
+
+  /// False when the user has no mobile in SCORE yet; they will not be
+  /// called on demos until they add one.
+  final bool hasPhone;
+
+  const AttendeeOption({
+    required this.id,
+    required this.name,
+    this.employeeId = '',
+    this.roleName = '',
+    this.phone = '',
+    this.hasPhone = false,
+  });
+
+  factory AttendeeOption.fromJson(Map<String, dynamic> j) {
+    final phone = normalizeIndianMobile(_str(j, ['phone', 'mobile', 'Mobile', 'mobileNumber']));
+    final has = _pick(j, ['hasPhone', 'HasPhone']);
+    return AttendeeOption(
+      id: _str(j, ['id', 'Id', 'userId', 'UserId']),
+      name: _str(j, ['name', 'Name', 'userName']),
+      employeeId: _str(j, ['employeeId', 'EmployeeId']),
+      roleName: _str(j, ['roleName', 'RoleName']),
+      phone: phone,
+      hasPhone: has is bool ? has : (has == null ? phone.isNotEmpty : '$has' == '1' || '$has' == 'true'),
+    );
+  }
+
+  Attendee toAttendee() => Attendee(name: name, mobile: phone, userId: id, roleName: roleName);
 }
 
 class Exhibition {
@@ -328,7 +393,11 @@ class CreateExhibitionRequest {
         'endDate': _d(endDate),
         'status': status.apiValue,
         'notes': notes,
-        'attendees': attendees.map((a) => a.toJson()).toList(),
+        // SCORE user ids only; typed names/numbers are rejected by the API.
+        'attendeeUserIds': [
+          for (final a in attendees)
+            if (a.isLinked) int.tryParse(a.userId) ?? a.userId,
+        ],
       };
 }
 
@@ -545,6 +614,7 @@ class ExhibitionLead {
   final String contactName;
   final String contactNumber;
   final String contactEmail;
+  final String contactDesignation;
   final String notes;
   final String capturedBy;
   final DateTime? createdAt;
@@ -563,6 +633,7 @@ class ExhibitionLead {
     this.contactName = '',
     this.contactNumber = '',
     this.contactEmail = '',
+    this.contactDesignation = '',
     this.notes = '',
     this.capturedBy = '',
     this.createdAt,
@@ -584,6 +655,8 @@ class ExhibitionLead {
         contactNumber: normalizeIndianMobile(
             _str(j, ['contactNumber', 'ContactNumber', 'contactMobile', 'phone'])),
         contactEmail: _str(j, ['contactEmail', 'ContactEmail', 'email']),
+        contactDesignation:
+            _str(j, ['contactDesignation', 'ContactDesignation', 'designation', 'Designation']),
         notes: _str(j, ['notes', 'Notes']),
         capturedBy: _str(j, ['createdByName', 'capturedBy', 'createdBy', 'CreatedBy']),
         capturedById: _str(j, ['createdById', 'CreatedById', 'capturedById', 'createdByUserId', 'userId']),
@@ -630,6 +703,7 @@ class CaptureLeadRequest {
   final String contactName;
   final String contactNumber;
   final String contactEmail;
+  final String contactDesignation;
   final String notes;
   final InterestLevel interestLevel;
 
@@ -645,6 +719,7 @@ class CaptureLeadRequest {
     this.contactName = '',
     this.contactNumber = '',
     this.contactEmail = '',
+    this.contactDesignation = '',
     this.notes = '',
     this.interestLevel = InterestLevel.good,
     this.attachments = const [],
@@ -657,6 +732,7 @@ class CaptureLeadRequest {
         'contactName': contactName,
         'contactNumber': contactNumber,
         'contactEmail': contactEmail,
+        'designation': contactDesignation,
         'notes': notes,
         'interestLevel': interestLevel.apiValue,
         'mediaUrl': attachments.isEmpty ? '' : attachments.first,

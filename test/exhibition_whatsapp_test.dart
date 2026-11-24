@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sssbuddy/auth/model/ExhibitionModel.dart';
 import 'package:sssbuddy/auth/model/ManagementVideosModel.dart';
+import 'package:sssbuddy/components/open_in_browser.dart';
 
 Managementvideosmodel _v(String name, String url) =>
     Managementvideosmodel(videoName: name, videoURL: url, videoType: 'youtube');
@@ -32,6 +33,24 @@ void main() {
       ]);
       expect(links, [(label: 'Hindi', url: 'https://youtu.be/hi')]);
       expect(pickDemoVideoLinks(const []), isEmpty);
+    });
+
+    test('extra English link is sent first, plus every fetched video', () {
+      const en = 'https://www.youtube.com/watch?v=fzYarCgUUgw';
+      const extra = [(label: 'English', url: en)];
+      final links = pickDemoVideoLinks([
+        _v('SSS Score - English', 'https://youtu.be/en'),
+        _v('TAMIL demo', 'https://youtu.be/ta'),
+      ], extra: extra);
+      expect(links, [
+        (label: 'English', url: en),
+        (label: 'English', url: 'https://youtu.be/en'),
+        (label: 'Tamil', url: 'https://youtu.be/ta'),
+      ]);
+      // Videos didn't load: the extra link is still sent.
+      expect(pickDemoVideoLinks(const [], extra: extra), extra);
+      // Same URL fetched again is not repeated.
+      expect(pickDemoVideoLinks([_v('English', en)], extra: extra), extra);
     });
   });
 
@@ -91,5 +110,15 @@ void main() {
       expect(uri.queryParameters['phone'], '919876543210');
       expect(uri.queryParameters['text'], contains('https://youtu.be/a'));
     });
+  });
+
+  test('WhatsApp Web opens in Safari first on iOS, then Chrome, then default', () {
+    final web = Uri.parse('https://web.whatsapp.com/send?phone=919876543210&text=Hi%20there');
+    expect(browserCandidates(web, isIOS: true).map((u) => u.toString()), [
+      'x-safari-https://web.whatsapp.com/send?phone=919876543210&text=Hi%20there',
+      'googlechromes://web.whatsapp.com/send?phone=919876543210&text=Hi%20there',
+      web.toString(),
+    ]);
+    expect(browserCandidates(web, isIOS: false), [web]);
   });
 }
