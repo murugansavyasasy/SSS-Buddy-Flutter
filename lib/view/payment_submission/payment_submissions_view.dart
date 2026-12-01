@@ -525,7 +525,7 @@ class PaymentSubmissionCard extends StatelessWidget {
                     style: const TextStyle(fontFamily: psFont, fontSize: 12.5, color: psMuted)),
               ),
               const SizedBox(width: 8),
-              PsChip.stage(stage),
+              PsChip.status(s),
             ],
           ),
           if (extra.isNotEmpty) ...[

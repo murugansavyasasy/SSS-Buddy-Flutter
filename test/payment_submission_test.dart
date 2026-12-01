@@ -6,6 +6,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_cropper_platform_interface/image_cropper_platform_interface.dart';
+import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:sssbuddy/auth/model/FinancialYearModel.dart';
 import 'package:sssbuddy/auth/model/PaymentSubmissionModel.dart';
 import 'package:sssbuddy/core/network/DioClient.dart';
@@ -124,8 +126,48 @@ class _FakeRepo implements PaymentSubmissionRepository {
     rows = [PaymentSubmission.fromJson({..._pendingJson, 'status': 'withdrawn'})];
   }
 
+  final List<String> extracted = [];
+
+  @override
+  Future<PsExtraction> extractProof(String path, {void Function(double)? onProgress}) async {
+    extracted.add(path);
+    return PsExtraction(status: 'ok', proofUrl: 'https://s3/proof.jpg');
+  }
+
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
+/// Camera that "takes" [path].
+class _FakeCamera extends ImagePickerPlatform {
+  final String path;
+  final List<ImageSource> sources = [];
+  _FakeCamera(this.path);
+  @override
+  Future<XFile?> getImageFromSource({required ImageSource source, ImagePickerOptions options = const ImagePickerOptions()}) async {
+    sources.add(source);
+    return XFile(path, name: 'IMG_1.heic');
+  }
+}
+
+/// Cropper that returns [croppedPath], or null (cancelled) when it's null.
+class _FakeCropper extends ImageCropperPlatform {
+  final String? croppedPath;
+  final List<String> sources = [];
+  _FakeCropper(this.croppedPath);
+  @override
+  Future<CroppedFile?> cropImage({
+    required String sourcePath,
+    int? maxWidth,
+    int? maxHeight,
+    CropAspectRatio? aspectRatio,
+    ImageCompressFormat compressFormat = ImageCompressFormat.jpg,
+    int compressQuality = 90,
+    List<PlatformUiSettings>? uiSettings,
+  }) async {
+    sources.add(sourcePath);
+    return croppedPath == null ? null : CroppedFile(croppedPath!);
+  }
 }
 
 class _Session extends UserSessionNotifier {
@@ -167,6 +209,15 @@ void main() {
       expect(stage({'status': 'done'}), SubmissionStage.receipted);
       expect(stage({'status': 'rejected'}), SubmissionStage.rejected);
       expect(stage({'status': 'withdrawn'}), SubmissionStage.withdrawn);
+    });
+
+    test('status label is the API status, readable', () {
+      String label(String st) => PaymentSubmission.fromJson({'id': 1, 'status': st}).statusLabel;
+      expect(label('pending'), 'Pending');
+      expect(label('DONE'), 'Done');
+      expect(label('in_review'), 'In review');
+      expect(PaymentSubmission.fromJson({'id': 1}).statusLabel, 'Pending');
+      expect(PaymentSubmission.fromJson({'id': 1, 'status': {'label': 'Under review'}}).statusLabel, 'Under review');
     });
 
     test('amounts are parsed from strings; ₹ uses Indian grouping', () {
@@ -371,7 +422,7 @@ void main() {
       await t.pumpAndSettle();
       expect(find.text('Akila Bharathi Matriculation School, Poyyur'), findsOneWidget);
       expect(find.text('₹20,650'), findsOneWidget);
-      expect(find.text('AWAITING BANK'), findsOneWidget);
+      expect(find.text('PENDING'), findsOneWidget);
 
       await t.tap(find.text('Receipted'));
       await t.pumpAndSettle();
@@ -437,6 +488,49 @@ void main() {
       expect(find.text('Take photo'), findsOneWidget);
       expect(find.text('Choose file'), findsOneWidget);
     });
+
+    for (final (button, source, cancel) in [
+      ('Take photo', ImageSource.camera, false),
+      ('Gallery', ImageSource.gallery, false),
+      ('Take photo', ImageSource.camera, true),
+    ]) {
+      testWidgets(cancel ? 'cancelling the crop adds no proof' : '$button image is cropped before upload', (t) async {
+        final dir = (await t.runAsync(() => Directory.systemTemp.createTemp('ps_crop')))!;
+        addTearDown(() => dir.deleteSync(recursive: true));
+        final shot = File('${dir.path}/IMG_1.heic')..writeAsBytesSync([1, 2, 3]);
+        final cropped = File('${dir.path}/crop_1.jpg')..writeAsBytesSync([4, 5]);
+        final camera = _FakeCamera(shot.path);
+        ImagePickerPlatform.instance = camera;
+        final cropper = _FakeCropper(cancel ? null : cropped.path);
+        ImageCropperPlatform.instance = cropper;
+
+        await _phone(t);
+        final repo = _FakeRepo();
+        await t.pumpWidget(_app(repo, const PaymentSubmitView()));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Akila Bharathi Matriculation School'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('Continue'));
+        await t.pumpAndSettle();
+
+        expect(find.text('Gallery'), findsOneWidget);
+        await t.tap(find.text(button));
+        for (var i = 0; i < 20; i++) {
+          await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+          await t.pump();
+        }
+        await t.pumpAndSettle();
+
+        expect(camera.sources, [source]);
+        expect(cropper.sources, [shot.path], reason: 'the photo goes to the cropper first');
+        if (cancel) {
+          expect(repo.extracted, isEmpty);
+        } else {
+          expect(repo.extracted, [cropped.path], reason: 'the cropped image is what gets uploaded');
+          expect(find.text('IMG_1.jpg'), findsOneWidget);
+        }
+      });
+    }
 
     testWidgets('school picker searches only when Search is tapped', (t) async {
       await _phone(t);

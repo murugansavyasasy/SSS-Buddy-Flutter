@@ -1,9 +1,11 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../auth/model/FinancialYearModel.dart';
@@ -153,14 +155,19 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
 
   // MARK: Step 3 · Proof
 
-  Future<void> _takePhoto() async {
+  Future<void> _takePhoto() => _pickPhoto(ImageSource.camera);
+
+  Future<void> _fromGallery() => _pickPhoto(ImageSource.gallery);
+
+  Future<void> _pickPhoto(ImageSource source) async {
     if (_proofs.length >= _maxProofs) return _toast('Up to $_maxProofs proofs per submission');
     try {
-      final x = await ImagePicker().pickImage(source: ImageSource.camera, imageQuality: 85, maxWidth: 2400);
+      final x = await ImagePicker().pickImage(source: source, imageQuality: 85, maxWidth: 2400);
       if (x == null) return;
-      await _addFiles([(x.path, x.name)]);
+      final cropped = await _crop(x.path, x.name);
+      if (cropped != null) await _addFiles([cropped]);
     } catch (e) {
-      _toast("Couldn't open the camera");
+      _toast(source == ImageSource.camera ? "Couldn't open the camera" : "Couldn't open the gallery");
     }
   }
 
@@ -168,14 +175,43 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
     if (_proofs.length >= _maxProofs) return _toast('Up to $_maxProofs proofs per submission');
     try {
       final picked = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: _proofExtensions);
-      final files = [
-        for (final f in picked)
-          if (f.path != null) (f.path!, f.name),
-      ];
+      final files = <(String, String)>[];
+      for (final f in picked) {
+        if (f.path == null) continue;
+        final cropped = await _crop(f.path!, f.name);
+        if (cropped != null) files.add(cropped);
+      }
       await _addFiles(files);
     } catch (e) {
       _toast("Couldn't open the file");
     }
+  }
+
+  /// Lets the user crop a photo before it's uploaded. PDFs (and web) pass
+  /// through untouched; null when the user cancels the crop.
+  Future<(String, String)?> _crop(String path, String name) async {
+    const croppable = {'jpg', 'jpeg', 'png', 'webp', 'heic'};
+    final dot = name.lastIndexOf('.');
+    final ext = dot < 0 ? '' : name.substring(dot + 1).toLowerCase();
+    if (kIsWeb || !croppable.contains(ext)) return (path, name);
+    final out = await ImageCropper().cropImage(
+      sourcePath: path,
+      compressQuality: 90,
+      uiSettings: [
+        AndroidUiSettings(
+          toolbarTitle: 'Crop proof',
+          toolbarColor: psBrand,
+          toolbarWidgetColor: Colors.white,
+          statusBarLight: false,
+          activeControlsWidgetColor: psBrand,
+          lockAspectRatio: false,
+        ),
+        IOSUiSettings(title: 'Crop proof', aspectRatioLockEnabled: false, resetAspectRatioEnabled: true),
+      ],
+    );
+    if (out == null) return null;
+    // The cropper always writes a JPEG.
+    return (out.path, '${dot < 0 ? name : name.substring(0, dot)}.jpg');
   }
 
   Future<void> _addFiles(List<(String, String)> files) async {
@@ -568,13 +604,7 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
         ),
         const SizedBox(height: 14),
         if (_proofs.isEmpty)
-          Row(
-            children: [
-              Expanded(child: _PickButton(icon: Icons.photo_camera_rounded, label: 'Take photo', onTap: _takePhoto)),
-              const SizedBox(width: 10),
-              Expanded(child: _PickButton(icon: Icons.upload_file_rounded, label: 'Choose file', onTap: _chooseFile)),
-            ],
-          )
+          _pickRow()
         else ...[
           for (final p in _proofs)
             Padding(
@@ -599,41 +629,29 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
           if (_proofs.length < _maxProofs) ...[
             const SizedBox(height: 12),
             const PsSectionLabel('Add another proof'),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _takePhoto,
-                    icon: const Icon(Icons.photo_camera_rounded, size: 19),
-                    label: const Text('Take photo'),
-                    style: _addStyle,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _chooseFile,
-                    icon: const Icon(Icons.upload_file_rounded, size: 19),
-                    label: const Text('Choose file'),
-                    style: _addStyle,
-                  ),
-                ),
-              ],
-            ),
+            _pickRow(compact: true),
           ],
         ],
       ],
     );
   }
 
-  static final _addStyle = OutlinedButton.styleFrom(
-    foregroundColor: psBrand,
-    backgroundColor: Colors.white,
-    minimumSize: const Size(0, 46),
-    side: const BorderSide(color: psBrandSoft, width: 1.5),
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(psRadiusControl)),
-    textStyle: const TextStyle(fontFamily: psFont, fontSize: 14, fontWeight: FontWeight.w700),
-  );
+  /// Camera · Gallery · Files, equal width.
+  Widget _pickRow({bool compact = false}) => Row(
+        children: [
+          Expanded(
+              child: _PickButton(
+                  icon: Icons.photo_camera_rounded, label: 'Take photo', compact: compact, onTap: _takePhoto)),
+          const SizedBox(width: 10),
+          Expanded(
+              child: _PickButton(
+                  icon: Icons.photo_library_rounded, label: 'Gallery', compact: compact, onTap: _fromGallery)),
+          const SizedBox(width: 10),
+          Expanded(
+              child: _PickButton(
+                  icon: Icons.upload_file_rounded, label: 'Choose file', compact: compact, onTap: _chooseFile)),
+        ],
+      );
 
   // 4 · Details
   Widget _detailsStep() {
@@ -978,7 +996,10 @@ class _PickButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  const _PickButton({required this.icon, required this.label, required this.onTap});
+
+  /// Smaller version for "Add another proof".
+  final bool compact;
+  const _PickButton({required this.icon, required this.label, required this.onTap, this.compact = false});
 
   @override
   Widget build(BuildContext context) => Material(
@@ -988,7 +1009,8 @@ class _PickButton extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(psRadius),
           child: Container(
-            height: 112,
+            height: compact ? 80 : 112,
+            padding: const EdgeInsets.symmetric(horizontal: 6),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(psRadius),
               border: Border.all(color: psBrandSoft, width: 1.5),
@@ -997,15 +1019,22 @@ class _PickButton extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Container(
-                  width: 46,
-                  height: 46,
+                  width: compact ? 34 : 46,
+                  height: compact ? 34 : 46,
                   decoration: const BoxDecoration(color: psTint, shape: BoxShape.circle),
-                  child: Icon(icon, color: psBrand, size: 24),
+                  child: Icon(icon, color: psBrand, size: compact ? 19 : 24),
                 ),
-                const SizedBox(height: 8),
-                Text(label,
-                    style: const TextStyle(
-                        fontFamily: psFont, fontSize: 14, fontWeight: FontWeight.w700, color: psBrand)),
+                SizedBox(height: compact ? 6 : 8),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(label,
+                      maxLines: 1,
+                      style: TextStyle(
+                          fontFamily: psFont,
+                          fontSize: compact ? 13 : 14,
+                          fontWeight: FontWeight.w700,
+                          color: psBrand)),
+                ),
               ],
             ),
           ),

@@ -229,6 +229,14 @@ class PsChip extends StatelessWidget {
     return PsChip(label: s.label, background: bg, foreground: fg);
   }
 
+  /// The API's status text; colours follow the stage for known statuses,
+  /// neutral grey for any other value.
+  factory PsChip.status(PaymentSubmission p) {
+    const known = {'pending', 'done', 'rejected', 'withdrawn'};
+    final (bg, fg) = known.contains(p.status) ? psStageColors(p.stage) : (psNeutralBg, psSubtle);
+    return PsChip(label: p.statusLabel, background: bg, foreground: fg);
+  }
+
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
