@@ -308,6 +308,10 @@ class _ExhibitionCreateViewState extends ConsumerState<ExhibitionCreateView> {
             body: Column(
               children: [
                 ExGradientHeader(
+                  // Same header inset as ExPage on iPad; phone keeps the default.
+                  padding: wide && !exIsPhone(context)
+                      ? const EdgeInsets.fromLTRB(16, 8, 24, 18)
+                      : const EdgeInsets.fromLTRB(8, 8, 16, 18),
                   child: Row(
                     children: [
                       ExHeaderIconButton(

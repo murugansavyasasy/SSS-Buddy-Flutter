@@ -11,6 +11,7 @@ import '../components/app_motion.dart';
 import '../components/dashboard_tile.dart';
 import '../components/menu_icon_style.dart';
 import '../components/glass_card.dart';
+import '../components/master_detail.dart';
 import '../components/upcoming_demo_card.dart';
 import 'leaderboard/widget/dashboard_leaderboard.dart';
 import '../utils/routes/routes_name.dart';
@@ -19,6 +20,7 @@ import '../viewModel/ticket_viewmodel.dart';
 import '../viewModel/followup_viewmodel.dart';
 import '../viewModel/demolist_view_model.dart';
 import '../viewModel/login_view_model.dart';
+import '../viewModel/payment_submission_viewmodel.dart';
 import '../viewModel/schoollist_view_model.dart';
 
 /// Home leaderboard card is hidden for now; set to true to show it again.
@@ -82,11 +84,13 @@ class Dashboard extends ConsumerWidget {
       (_) => LocalNotifications.instance.flushPending(),
     );
 
+    // Payment Submissions only once the server confirms the role may use it.
+    final paymentAccess = ref.watch(paymentSubmissionAccessProvider).value ?? false;
     final menus = loginData.when(
       data: (data) => getMenuItems(
         vimsUserType: data?.roleName ?? "",
         schoolUserType: data?.roleCode ?? "",
-      ),
+      ).where((m) => m.id != 25 || paymentAccess).toList(),
       loading: () => <MenuItem>[],
       error: (_, __) => <MenuItem>[],
     );
@@ -152,8 +156,13 @@ class Dashboard extends ConsumerWidget {
                 child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 // Keep the last menu row above the Android navigation bar.
+                // iPad: centred column up to 960 wide (4 menu columns on a
+                // large iPad, 3 on mini) so tiles don't stretch.
                 padding: EdgeInsets.fromLTRB(
-                    16, 20, 16, 16 + MediaQuery.paddingOf(context).bottom),
+                    pageSide(context, maxWidth: 960),
+                    20,
+                    pageSide(context, maxWidth: 960),
+                    16 + MediaQuery.paddingOf(context).bottom),
 
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -569,6 +578,9 @@ class Dashboard extends ConsumerWidget {
                                   Navigator.pushNamed(context, RoutesName.exhibitions);
                                   break;
                                 case 25:
+                                  Navigator.pushNamed(context, RoutesName.paymentSubmissions);
+                                  break;
+                                case 26:
                                   Navigator.pushNamed(context, RoutesName.devDashboard);
                                   break;
 

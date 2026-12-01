@@ -533,7 +533,10 @@ class _LoginHeader extends StatelessWidget {
           bubble(120, 0.07, top: 90, right: 40),
           bubble(70, 0.05, top: top + 10, left: -20),
           Padding(
-            padding: EdgeInsets.fromLTRB(28, top + 48, 28, 92),
+            // Phone: 28. iPad: line the greeting up with the centred form
+            // card (card side + 10); the gradient stays full width.
+            padding: EdgeInsets.fromLTRB(formSidePadding(context, 18) + 10,
+                top + 48, formSidePadding(context, 18) + 10, 92),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

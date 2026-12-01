@@ -10,30 +10,15 @@ import '../Values/Colors/app_colors.dart';
 import '../auth/model/LocalConveyenceModel.dart';
 import '../auth/model/LocalExpenseDetailModel.dart';
 import '../components/toolbar_layout.dart';
+import '../components/master_detail.dart';
 import 'dashboard.dart';
 
-class LocalConveyenceDetail extends ConsumerStatefulWidget {
+class LocalConveyenceDetail extends StatelessWidget {
   final Localconveyencemodel item;
   const LocalConveyenceDetail({super.key, required this.item});
 
   @override
-  ConsumerState<LocalConveyenceDetail> createState() => _LocalConveyenceDetailState();
-}
-
-class _LocalConveyenceDetailState extends ConsumerState<LocalConveyenceDetail> {
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(localconviencedetailProvider.notifier)
-          .fetchDetail(widget.item.idLocalExpense.toString());
-    });
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final localconveyencedetailAsync = ref.watch(localconviencedetailProvider);
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -59,67 +44,113 @@ class _LocalConveyenceDetailState extends ConsumerState<LocalConveyenceDetail> {
                     topRight: Radius.circular(25),
                   ),
                 ),
-                child: localconveyencedetailAsync.when(
-                  data: (data) {
-                    if (data.isEmpty) {
-                      return const AppEmptyView(title: 'No entries for this day', icon: Icons.directions_car_outlined);
-                    }
-                    final detail = data.first;
-                    return SingleChildScrollView(
-                      // Keep the totals above the Android navigation bar.
-                      padding: EdgeInsets.fromLTRB(16, 16, 16,
-                          16 + MediaQuery.paddingOf(context).bottom),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 8),
-                          _buildSectionCard(
-                            title: "With Bill",
-                            color: Colors.blue.shade50,
-                            titleColor: Colors.blue.shade800,
-                            iconColor: Colors.blue,
-                            entries: [
-                              _ExpenseEntry("Board & Lodge", detail.BoardLodge),
-                              _ExpenseEntry("Conv & Travel", detail.ConvTravel),
-                              _ExpenseEntry("Food", detail.Food),
-                              _ExpenseEntry("Fuel", detail.Fuel),
-                              _ExpenseEntry("Postage & Courier", detail.PostageCourier),
-                              _ExpenseEntry("Printing", detail.Printing),
-                              _ExpenseEntry("Telephone", detail.Telephone),
-                              _ExpenseEntry("Misc", detail.Misc),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          _buildSectionCard(
-                            title: "Without Bill",
-                            color: Colors.orange.shade50,
-                            titleColor: Colors.orange.shade800,
-                            iconColor: Colors.orange,
-                            entries: [
-                              _ExpenseEntry("Board & Lodge", detail.BoardLodgeWithoutBill),
-                              _ExpenseEntry("Conv & Travel", detail.ConvTravelWithoutBill),
-                              _ExpenseEntry("Food", detail.FoodWithoutBill),
-                              _ExpenseEntry("Fuel", detail.FuelWithoutBill),
-                              _ExpenseEntry("Postage & Courier", detail.PostageCourierWithoutBill),
-                              _ExpenseEntry("Printing", detail.PrintingWithoutBill),
-                              _ExpenseEntry("Telephone", detail.TelephoneWithoutBill),
-                              _ExpenseEntry("Misc", detail.MiscWithoutBill),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          _buildTotalCard(detail),
-                        ],
-                      ),
-                    );
-                  },
-                  loading: () => const AppListSkeleton(),
-                  error: (e, _) => AppErrorView(error: e, onRetry: () => ref.invalidate(localconviencedetailProvider)),
-                ),
+                child: LocalConveyenceDetailBody(item: item),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// With bill / without bill breakdown and totals for one claim. Used by the
+/// detail page and by the right-hand pane of the iPad split view.
+class LocalConveyenceDetailBody extends ConsumerStatefulWidget {
+  final Localconveyencemodel item;
+
+  const LocalConveyenceDetailBody({super.key, required this.item});
+
+  @override
+  ConsumerState<LocalConveyenceDetailBody> createState() => _LocalConveyenceDetailBodyState();
+}
+
+class _LocalConveyenceDetailBodyState extends ConsumerState<LocalConveyenceDetailBody> {
+  @override
+  void initState() {
+    super.initState();
+    _fetch();
+  }
+
+  @override
+  void didUpdateWidget(covariant LocalConveyenceDetailBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.idLocalExpense != widget.item.idLocalExpense) _fetch();
+  }
+
+  void _fetch() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(localconviencedetailProvider.notifier)
+          .fetchDetail(widget.item.idLocalExpense.toString());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final localconveyencedetailAsync = ref.watch(localconviencedetailProvider);
+
+    return localconveyencedetailAsync.when(
+      data: (data) {
+        if (data.isEmpty) {
+          return const AppEmptyView(title: 'No entries for this day', icon: Icons.directions_car_outlined);
+        }
+        final detail = data.first;
+        return SingleChildScrollView(
+          // Keep the totals above the Android navigation bar; centre a
+          // readable column on wide panes.
+          padding: EdgeInsets.fromLTRB(sidePadding(context), 16, sidePadding(context),
+              16 + MediaQuery.paddingOf(context).bottom),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 8),
+                  _buildSectionCard(
+                    title: "With Bill",
+                    color: Colors.blue.shade50,
+                    titleColor: Colors.blue.shade800,
+                    iconColor: Colors.blue,
+                    entries: [
+                      _ExpenseEntry("Board & Lodge", detail.BoardLodge),
+                      _ExpenseEntry("Conv & Travel", detail.ConvTravel),
+                      _ExpenseEntry("Food", detail.Food),
+                      _ExpenseEntry("Fuel", detail.Fuel),
+                      _ExpenseEntry("Postage & Courier", detail.PostageCourier),
+                      _ExpenseEntry("Printing", detail.Printing),
+                      _ExpenseEntry("Telephone", detail.Telephone),
+                      _ExpenseEntry("Misc", detail.Misc),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _buildSectionCard(
+                    title: "Without Bill",
+                    color: Colors.orange.shade50,
+                    titleColor: Colors.orange.shade800,
+                    iconColor: Colors.orange,
+                    entries: [
+                      _ExpenseEntry("Board & Lodge", detail.BoardLodgeWithoutBill),
+                      _ExpenseEntry("Conv & Travel", detail.ConvTravelWithoutBill),
+                      _ExpenseEntry("Food", detail.FoodWithoutBill),
+                      _ExpenseEntry("Fuel", detail.FuelWithoutBill),
+                      _ExpenseEntry("Postage & Courier", detail.PostageCourierWithoutBill),
+                      _ExpenseEntry("Printing", detail.PrintingWithoutBill),
+                      _ExpenseEntry("Telephone", detail.TelephoneWithoutBill),
+                      _ExpenseEntry("Misc", detail.MiscWithoutBill),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  _buildTotalCard(detail),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+      loading: () => const AppListSkeleton(),
+      error: (e, _) => AppErrorView(error: e, onRetry: () => ref.invalidate(localconviencedetailProvider)),
     );
   }
 

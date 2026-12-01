@@ -221,6 +221,7 @@ class _ScSpotlightBannerState extends State<ScSpotlightBanner> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      constraints: const BoxConstraints(maxWidth: 680),
       backgroundColor: Colors.transparent,
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -366,6 +367,7 @@ void showScModuleSheet(BuildContext context, ScModule m) {
   HapticFeedback.selectionClick();
   showModalBottomSheet<void>(
     context: context,
+    constraints: const BoxConstraints(maxWidth: 680),
     backgroundColor: Colors.white,
     shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(26))),
     builder: (ctx) => SafeArea(

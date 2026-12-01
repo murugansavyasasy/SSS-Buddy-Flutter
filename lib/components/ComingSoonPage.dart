@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sssbuddy/components/toolbar_layout.dart';
+import 'package:sssbuddy/components/master_detail.dart';
 import '../view/dashboard.dart';
 import '../values/colors/app_colors.dart';
 
@@ -36,7 +37,12 @@ class ComingSoonPage extends StatelessWidget {
             Expanded(
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(24),
+                // iPad: keep the message in a readable centred column.
+                padding: EdgeInsets.symmetric(
+                  vertical: 24,
+                  horizontal:
+                      isTablet(context) ? pageSide(context, maxWidth: 560) : 24,
+                ),
                 decoration: const BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.only(

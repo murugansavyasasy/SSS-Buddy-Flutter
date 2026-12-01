@@ -6,6 +6,7 @@ import 'package:sssbuddy/view/school_detail/schooldetail_view.dart';
 import '../Values/Colors/app_colors.dart';
 import '../auth/model/SchoolFilter.dart';
 import '../components/school_card.dart';
+import '../components/master_detail.dart';
 import '../components/toolbar_layout.dart';
 import '../provider/app_providers.dart';
 import '../utils/filter_utils.dart';
@@ -70,8 +71,8 @@ class SchoolListview extends ConsumerWidget {
                               data: (stats) {
                                 return ListView(
                                   scrollDirection: Axis.horizontal,
-                                  padding:
-                                  const EdgeInsets.symmetric(horizontal: 16),
+                                  padding: EdgeInsets.symmetric(
+                                      horizontal: sidePadding(context)),
                                   children: [
                                     filtercard("All", stats.totalSchools,
                                         SchoolFilter.all, ref,
@@ -136,8 +137,9 @@ class SchoolListview extends ConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Padding(
-                                    padding: const EdgeInsets.fromLTRB(
-                                        20, 14, 20, 6),
+                                    padding: EdgeInsets.fromLTRB(
+                                        sidePadding(context) + 4, 14,
+                                        sidePadding(context) + 4, 6),
                                     child: Text(
                                       '${filteredList.length} '
                                           '${filteredList.length == 1 ? 'school' : 'schools'}',
@@ -162,8 +164,9 @@ class SchoolListview extends ConsumerWidget {
                                         physics:
                                         const AlwaysScrollableScrollPhysics(),
                                         spacing: 0,
-                                        padding: const EdgeInsets.fromLTRB(
-                                            16, 4, 16, 24),
+                                        padding: EdgeInsets.fromLTRB(
+                                            sidePadding(context), 4,
+                                            sidePadding(context), 24),
                                         itemCount: filteredList.length,
                                         itemBuilder: (context, index) {
                                           final item = filteredList[index];

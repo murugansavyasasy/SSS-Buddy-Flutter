@@ -86,6 +86,13 @@ List<MenuItem> getMenuItems({
         icon: Icons.payment,
         color: Colors.pink,
       ),
+      // Shown only when the role has PAYMENT_SUBMISSIONS (checked in the dashboard).
+      MenuItem(
+        id: 25,
+        title: "Payment Submissions",
+        icon: Icons.receipt_long_rounded,
+        color: Color(0xFF4F6693),
+      ),
       MenuItem(
         id: 12,
         title: "Important Info",
@@ -123,7 +130,7 @@ List<MenuItem> getMenuItems({
   if (kTeamWorkEnabled && schoolUserType.trim().toLowerCase() == "admin") {
     menus.add(
       MenuItem(
-        id: 25,
+        id: 26,
         title: "Team Work",
         icon: Icons.groups_rounded,
         color: const Color(0xFF7C3AED),

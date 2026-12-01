@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:sssbuddy/view/tour_settlement.dart';
 
 import '../Values/Colors/app_colors.dart';
+import '../components/master_detail.dart';
 import '../components/toolbar_layout.dart';
 
 class UploadImageView extends StatefulWidget {
@@ -118,8 +119,8 @@ class _UploadImageViewState extends State<UploadImageView> {
                   Container(
                     width: double.infinity,
                     color: AppColors.primary.withOpacity(0.08),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 12),
+                    padding: EdgeInsets.symmetric(
+                        horizontal: pageSide(context), vertical: 12),
                     child: Row(
                       children: [
                         const Icon(Icons.info_outline,
@@ -217,7 +218,8 @@ class _UploadImageViewState extends State<UploadImageView> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+          padding: EdgeInsets.fromLTRB(
+              pageSide(context), 12, pageSide(context), 4),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -241,9 +243,13 @@ class _UploadImageViewState extends State<UploadImageView> {
         ),
         Expanded(
           child: GridView.builder(
-            padding: const EdgeInsets.all(12),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
+            padding: EdgeInsets.symmetric(
+              horizontal: isTablet(context) ? pageSide(context) : 12,
+              vertical: 12,
+            ),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              // iPad: more, smaller thumbnails instead of huge tiles.
+              crossAxisCount: isTablet(context) ? 5 : 3,
               crossAxisSpacing: 8,
               mainAxisSpacing: 8,
             ),
@@ -303,6 +309,7 @@ class _UploadImageViewState extends State<UploadImageView> {
       child: SafeArea(
         top: false,
         minimum: const EdgeInsets.only(bottom: 24),
+        child: PageWidth(
         child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -343,6 +350,7 @@ class _UploadImageViewState extends State<UploadImageView> {
             ),
           ),
         ],
+      ),
       ),
       ),
     );

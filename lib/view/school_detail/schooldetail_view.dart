@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sssbuddy/view/school_listview.dart';
 import 'package:sssbuddy/view/UsageCount/usage_count.dart';
 import '../../Values/Colors/app_colors.dart';
+import '../../components/master_detail.dart';
 import '../../components/toolbar_layout.dart';
 import '../ManagementInfo/management_info.dart';
 
@@ -45,7 +46,8 @@ class SchooldetailView extends ConsumerWidget {
                   const BorderRadius.vertical(top: Radius.circular(28)),
                   child: SingleChildScrollView(
                     padding: EdgeInsets.fromLTRB(
-                        16, 18, 16, 24 + MediaQuery.paddingOf(context).bottom),
+                        pageSide(context), 18, pageSide(context),
+                        24 + MediaQuery.paddingOf(context).bottom),
                     child: Column(
                       children: [
                         _buildHero(),

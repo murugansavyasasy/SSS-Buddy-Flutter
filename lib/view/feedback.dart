@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../Values/Colors/app_colors.dart';
 import '../auth/model/FeedbackModel.dart';
 import '../components/toolbar_layout.dart';
+import '../components/master_detail.dart';
 import '../viewmodel/feedback_view_model.dart';
 import 'dashboard.dart';
 
@@ -130,7 +131,9 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
   Widget _buildList(List<FeedbackModel> list) {
     return ResponsiveCardList(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      // iPad: wider margin; the card grid keeps the full width.
+      padding: EdgeInsets.symmetric(
+          horizontal: sidePadding(context), vertical: 16),
       itemCount: list.length,
       spacing: 10,
       itemBuilder: (context, index) {

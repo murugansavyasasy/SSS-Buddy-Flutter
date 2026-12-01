@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import '../../../components/master_detail.dart';
+
 class SchoolHeader extends StatelessWidget {
   final String schoolName;
   const SchoolHeader({required this.schoolName});
@@ -9,7 +11,9 @@ class SchoolHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(16, 20, 16, 8),
+      // Lines up with the member card grid below (wider on iPad).
+      margin: EdgeInsets.fromLTRB(
+          sidePadding(context), 20, sidePadding(context), 8),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: const Color(0xFF1A3A5C).withOpacity(0.07),

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../Values/Colors/app_colors.dart';
 import '../../auth/model/ChatModels.dart';
+import '../../components/master_detail.dart';
 import '../../components/toolbar_layout.dart';
 import '../../core/chat/chat_service.dart';
 import '../../utils/routes/routes_name.dart';
@@ -109,8 +110,9 @@ class _NewChatViewState extends ConsumerState<NewChatView> {
     }
 
     return ListView(
-      padding: EdgeInsets.only(
-          top: 8, bottom: 24 + MediaQuery.paddingOf(context).bottom),
+      // Tiles carry their own 16pt inset; iPad adds the rest (0 on phone).
+      padding: EdgeInsets.fromLTRB(pageSide(context) - 16, 8,
+          pageSide(context) - 16, 24 + MediaQuery.paddingOf(context).bottom),
       children: [
         if (team.isNotEmpty) ...[
           _section('My Team'),

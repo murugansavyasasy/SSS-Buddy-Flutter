@@ -6,6 +6,7 @@ import 'package:sssbuddy/auth/model/FinancialYearModel.dart';
 
 import '../Values/Colors/app_colors.dart';
 import '../auth/model/RenewalPOModal.dart';
+import '../components/master_detail.dart';
 import '../components/toolbar_layout.dart';
 import '../viewModel/renewalPOs_viewModal.dart';
 import '../viewModel/financialyear_dd_viewmodel.dart'; // adjust path/filename as needed
@@ -71,7 +72,8 @@ class RenewalPOsPage extends ConsumerWidget {
               ),
               // MARK: - Purple header (month scroller + search)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                padding: EdgeInsets.fromLTRB(
+                    pageSide(context), 4, pageSide(context), 16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -95,8 +97,8 @@ class RenewalPOsPage extends ConsumerWidget {
                   ),
                   child: SingleChildScrollView(
                     // Keep the last card above the Android navigation bar.
-                    padding: EdgeInsets.fromLTRB(
-                        16, 20, 16, 16 + MediaQuery.paddingOf(context).bottom),
+                    padding: EdgeInsets.fromLTRB(pageSide(context), 20,
+                        pageSide(context), 16 + MediaQuery.paddingOf(context).bottom),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [

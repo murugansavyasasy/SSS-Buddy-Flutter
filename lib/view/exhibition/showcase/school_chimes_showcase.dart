@@ -127,7 +127,7 @@ class _SchoolChimesShowcaseState extends State<SchoolChimesShowcase> {
                           LayoutBuilder(
                             builder: (_, box) => SingleChildScrollView(
                               padding: EdgeInsets.symmetric(
-                                horizontal: math.max(20, (box.maxWidth - 900) / 2),
+                                horizontal: math.max(exIsPhone(context) ? 20 : 24, (box.maxWidth - 900) / 2),
                                 vertical: 12,
                               ),
                               child: ConstrainedBox(

@@ -41,6 +41,7 @@ class RoutesName {
   static const String announcements = "team_announcements";
   static const String devLeaderboard = "dev_leaderboard";
   static const String exhibitions = "exhibitions";
+  static const String paymentSubmissions = "payment_submissions";
   static const String alert = "alert";
   static const String otp = "otp";
   static const String feedback = "feedback";

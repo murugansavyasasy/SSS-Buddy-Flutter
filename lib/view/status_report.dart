@@ -8,6 +8,7 @@ import 'package:sssbuddy/view/today_visit.dart';
 import '../Values/Colors/app_colors.dart';
 import '../auth/model/MenuItemData.dart';
 import '../components/MenuCard.dart';
+import '../components/master_detail.dart';
 import '../components/toolbar_layout.dart';
 import 'dashboard.dart';
 
@@ -67,7 +68,10 @@ class StatusReport extends ConsumerWidget {
                 ),
                 child: ListView(
                   padding: EdgeInsets.fromLTRB(
-                      20, 28, 20, 28 + MediaQuery.paddingOf(context).bottom),
+                      isTablet(context) ? pageSide(context) : 20,
+                      28,
+                      isTablet(context) ? pageSide(context) : 20,
+                      28 + MediaQuery.paddingOf(context).bottom),
                   children: [
                     ..._menus.map(
                           (item) => Padding(

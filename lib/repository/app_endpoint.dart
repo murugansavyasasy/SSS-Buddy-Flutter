@@ -39,6 +39,8 @@ class AppEndpoint {
   static const manageTrip = "/api/mobile/ManageTripDetails";
   static const updateDailyVisit = "/api/mobile/UpdateDailyVisitWithLocation";
   // Root Tracker — GPS breadcrumbs of a running trip (backend to implement)
+  // HIDDEN: not called while kUploadTripLocations (today_visit_viewmodal.dart)
+  // is false, because the backend API isn't live yet.
   static const saveTripLocations = "/api/mobile/SaveTripLocations";
   static String getTripLocations(String userId, String date) =>
       "api/mobile/GetTripLocations?UserId=$userId&Date=$date";
@@ -56,6 +58,15 @@ class AppEndpoint {
   static const dialoutServerUpdateFlag = "api/insights/dialout-server/update-server-flag";
   static const graditServerList = "api/insights/gradit/list-server";
   static const graditServerUpdateFlag = "api/insights/gradit/update-server-flag";
+
+  // Payment submissions (payment proof against a pending proforma)
+  static const paymentSubmissions = "api/mobile/payment-submissions";
+  static const paymentSubmissionCustomers = "api/mobile/payment-submissions/customers";
+  static String paymentSubmissionProformas(int customerId) =>
+      "api/mobile/payment-submissions/customers/$customerId/proformas";
+  static const paymentSubmissionExtract = "api/mobile/payment-submissions/extract";
+  static String paymentSubmissionById(int id) => "api/mobile/payment-submissions/$id";
+  static String paymentSubmissionWithdraw(int id) => "api/mobile/payment-submissions/$id/withdraw";
 
   // Exhibitions (trade-show voice demos + leads)
   static const exhibitions = "api/mobile/exhibitions";
