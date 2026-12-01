@@ -454,7 +454,10 @@ class _GiveDemoViewState extends ConsumerState<GiveDemoView> {
   };
 
   Widget _header(bool wide) => ExGradientHeader(
-        padding: EdgeInsets.fromLTRB(wide ? 24 : 8, 8, wide ? 24 : 16, 18),
+        // iPad portrait (700–899) gets the same header inset as ExPage.
+        padding: EdgeInsets.fromLTRB(
+            wide ? 24 : (exIsWide(context) && !exIsPhone(context) ? 16 : 8), 8,
+            exIsWide(context) && !exIsPhone(context) ? 24 : 16, 18),
         child: Row(
           children: [
             ExHeaderIconButton(icon: Icons.close_rounded, tooltip: 'Close', onTap: _close),

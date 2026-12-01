@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -7,6 +9,7 @@ import '../../core/network/DioClient.dart';
 import '../../provider/user_session_provider.dart';
 import '../../viewModel/payment_submission_viewmodel.dart';
 import 'widget/payment_common.dart';
+import '../../components/master_detail.dart';
 
 /// One submission: amount and status, progress from submitted to receipted,
 /// the payment details and proofs. The submitter can withdraw it while it is
@@ -17,7 +20,21 @@ class PaymentSubmissionDetailView extends ConsumerStatefulWidget {
   /// The list row, shown while the detail loads.
   final PaymentSubmission? initial;
 
-  const PaymentSubmissionDetailView({super.key, required this.id, this.initial});
+  /// iPad split view: shown as the right-hand pane of the list, without its
+  /// own header or back handling.
+  final bool embedded;
+
+  /// Embedded only: called after the submission was withdrawn (or changed
+  /// underneath), so the list can refresh.
+  final VoidCallback? onChanged;
+
+  const PaymentSubmissionDetailView({
+    super.key,
+    required this.id,
+    this.initial,
+    this.embedded = false,
+    this.onChanged,
+  });
 
   @override
   ConsumerState<PaymentSubmissionDetailView> createState() => _PaymentSubmissionDetailViewState();
@@ -61,13 +78,17 @@ class _PaymentSubmissionDetailViewState extends ConsumerState<PaymentSubmissionD
     try {
       await ref.read(paymentSubmissionRepositoryProvider).withdraw(widget.id);
       _changed = true;
+      widget.onChanged?.call();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Submission withdrawn')));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
       // 400 = no longer pending: show what it is now.
-      if (e is ApiException && e.statusCode == 400) _changed = true;
+      if (e is ApiException && e.statusCode == 400) {
+        _changed = true;
+        widget.onChanged?.call();
+      }
     }
     await _refresh();
     if (mounted) setState(() => _withdrawing = false);
@@ -87,20 +108,13 @@ class _PaymentSubmissionDetailViewState extends ConsumerState<PaymentSubmissionD
     final userId = ref.watch(userSessionProvider).value?.userId ?? '';
     final s = async.value ?? (async.hasError ? null : widget.initial);
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) Navigator.pop(context, _changed);
-      },
-      child: PsTheme(
-        child: Scaffold(
-          backgroundColor: psPageBg,
-          body: Column(
+    final body = Column(
             children: [
-              PsHeader(
-                title: 'Payment submission',
-                onBack: () => Navigator.pop(context, _changed),
-              ),
+              if (!widget.embedded)
+                PsHeader(
+                  title: 'Payment submission',
+                  onBack: () => Navigator.pop(context, _changed),
+                ),
               Expanded(
                 child: s == null
                     ? (async.hasError
@@ -113,12 +127,15 @@ class _PaymentSubmissionDetailViewState extends ConsumerState<PaymentSubmissionD
                             onRetry: _refresh,
                           )
                         : const Center(child: CircularProgressIndicator()))
-                    : RefreshIndicator(
+                    : LayoutBuilder(builder: (context, box) {
+                        // Centre a readable column on a wide iPad pane.
+                        final side = math.max(sidePadding(context), (box.maxWidth - 640) / 2);
+                        return RefreshIndicator(
                         color: psBrand,
                         onRefresh: _refresh,
                         child: ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                          padding: EdgeInsets.fromLTRB(side, 16, side, 24),
                           children: [
                             PsAppear(index: 0, child: _Summary(s: s)),
                             const SizedBox(height: 20),
@@ -135,7 +152,8 @@ class _PaymentSubmissionDetailViewState extends ConsumerState<PaymentSubmissionD
                             ],
                           ],
                         ),
-                      ),
+                      );
+                      }),
               ),
               if (s != null && async.hasValue && s.canWithdraw(userId))
                 PsBottomBar(
@@ -160,7 +178,19 @@ class _PaymentSubmissionDetailViewState extends ConsumerState<PaymentSubmissionD
                   ),
                 ),
             ],
-          ),
+          );
+
+    if (widget.embedded) return ColoredBox(color: psPageBg, child: body);
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) Navigator.pop(context, _changed);
+      },
+      child: PsTheme(
+        child: Scaffold(
+          backgroundColor: psPageBg,
+          body: body,
         ),
       ),
     );

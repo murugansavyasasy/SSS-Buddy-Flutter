@@ -11,6 +11,7 @@ import '../components/app_motion.dart';
 import '../components/dashboard_tile.dart';
 import '../components/menu_icon_style.dart';
 import '../components/glass_card.dart';
+import '../components/master_detail.dart';
 import '../components/upcoming_demo_card.dart';
 import 'leaderboard/widget/dashboard_leaderboard.dart';
 import '../utils/routes/routes_name.dart';
@@ -151,8 +152,13 @@ class Dashboard extends ConsumerWidget {
                 child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 // Keep the last menu row above the Android navigation bar.
+                // iPad: centred column up to 960 wide (4 menu columns on a
+                // large iPad, 3 on mini) so tiles don't stretch.
                 padding: EdgeInsets.fromLTRB(
-                    16, 20, 16, 16 + MediaQuery.paddingOf(context).bottom),
+                    pageSide(context, maxWidth: 960),
+                    20,
+                    pageSide(context, maxWidth: 960),
+                    16 + MediaQuery.paddingOf(context).bottom),
 
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

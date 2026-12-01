@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../Values/Colors/app_colors.dart';
 import '../../auth/model/ChatModels.dart';
+import '../../components/master_detail.dart';
 import '../../components/toolbar_layout.dart';
 import '../../core/chat/chat_service.dart';
 import '../../utils/routes/routes_name.dart';
@@ -109,7 +110,10 @@ class _ChatListViewState extends ConsumerState<ChatListView> {
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.only(top: 12, bottom: 90),
+      // Tiles carry their own 16pt inset; on iPad add the rest so the
+      // list reads as a centred column.
+      padding: EdgeInsets.fromLTRB(
+          pageSide(context) - 16, 12, pageSide(context) - 16, 90),
       itemCount: threads.length,
       separatorBuilder: (_, __) =>
           const Divider(height: 1, indent: 76, color: Color(0xFFEDEFF3)),

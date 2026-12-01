@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../components/DemoCard.dart';
+import '../components/master_detail.dart';
 import '../components/toolbar_layout.dart';
 import '../Values/Colors/app_colors.dart';
 import '../viewModel/demolist_view_model.dart';
@@ -64,7 +65,11 @@ class DemoListView extends ConsumerWidget {
                         return const AppEmptyView(title: 'No demos yet', message: 'Create a demo and it will appear here.', icon: Icons.record_voice_over_outlined);
                       }
                       return ResponsiveCardList(
-                        padding: const EdgeInsets.fromLTRB(14, 16, 14, 16),
+                        padding: EdgeInsets.fromLTRB(
+                            isTablet(context) ? sidePadding(context) : 14,
+                            16,
+                            isTablet(context) ? sidePadding(context) : 14,
+                            16),
                         spacing: 12,
                         itemCount: list.length,
                         itemBuilder: (context, index) {

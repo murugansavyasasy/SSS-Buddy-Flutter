@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../Values/Colors/app_colors.dart';
 import '../../auth/model/LeaderboardModel.dart';
+import '../../components/master_detail.dart';
 import '../../components/toolbar_layout.dart';
 import '../../viewModel/leaderboard_viewmodel.dart';
 import 'widget/leaderboard_common.dart';
@@ -98,10 +99,11 @@ class _Filters extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final index = LbPeriod.values.indexOf(period);
     final count = LbPeriod.values.length;
+    final side = sidePadding(context);
     return _Centered(
-      maxWidth: lbMaxWidth + 32,
+      maxWidth: lbMaxWidth + side * 2,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
+        padding: EdgeInsets.fromLTRB(side, 18, side, 6),
         child: Column(
           children: [
             // Period: tabs with a sliding white pill.
@@ -266,9 +268,9 @@ class _Board extends StatelessWidget {
       children: [
         ListView(
           padding: EdgeInsets.fromLTRB(
-            16,
+            sidePadding(context),
             10,
-            16,
+            sidePadding(context),
             bottomPad + MediaQuery.paddingOf(context).bottom,
           ),
           children: [
@@ -376,9 +378,11 @@ class _MyRankBar extends StatelessWidget {
       top: false,
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: lbMaxWidth + 32),
+          constraints:
+              BoxConstraints(maxWidth: lbMaxWidth + sidePadding(context) * 2),
           child: Container(
-            margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+            margin: EdgeInsets.fromLTRB(
+                sidePadding(context), 0, sidePadding(context), 12),
             padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
             decoration: BoxDecoration(
               gradient: const LinearGradient(

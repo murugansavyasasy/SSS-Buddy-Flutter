@@ -11,6 +11,7 @@ import '../auth/model/TrackPointModel.dart';
 import '../components/MemberDropdown.dart';
 import '../components/TripRouteMap.dart';
 import '../components/TripTimelineView.dart';
+import '../components/master_detail.dart';
 import '../components/toolbar_layout.dart';
 import '../viewModel/login_view_model.dart';
 import '../viewModel/reporting_members_dd_viewmodel.dart';
@@ -210,7 +211,8 @@ class _RootTrackerScreenState extends ConsumerState<RootTrackerScreen> {
     final selected =
         members.where((m) => m.idmember == _member?.idmember).firstOrNull;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+      padding: EdgeInsets.fromLTRB(
+          pageSide(context), 16, pageSide(context), 10),
       child: Row(
         children: [
           Expanded(
@@ -239,7 +241,8 @@ class _RootTrackerScreenState extends ConsumerState<RootTrackerScreen> {
 
   Widget _buildViewToggle() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      padding: EdgeInsets.fromLTRB(
+          pageSide(context), 0, pageSide(context), 10),
       child: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(
@@ -383,10 +386,14 @@ class _RootTrackerScreenState extends ConsumerState<RootTrackerScreen> {
   }
 
   Widget _banner(IconData icon, String text) {
+    // iPad: keep the banner a readable width instead of spanning the map.
+    final width = MediaQuery.sizeOf(context).width;
     return Positioned(
       top: 12,
       left: 12,
-      right: 64,
+      right: isTablet(context) && width - 12 - 480 > 64
+          ? width - 12 - 480
+          : 64,
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
@@ -423,7 +430,10 @@ class _RootTrackerScreenState extends ConsumerState<RootTrackerScreen> {
     final fmt = DateFormat('hh:mm a');
 
     return Container(
-      margin: const EdgeInsets.all(14),
+      // iPad: centre the stats card over the full-width map.
+      margin: EdgeInsets.symmetric(
+          horizontal: isTablet(context) ? pageSide(context, maxWidth: 560) : 14,
+          vertical: 14),
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       decoration: BoxDecoration(
         color: Colors.white,

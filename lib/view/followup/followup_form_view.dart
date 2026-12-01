@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../Values/Colors/app_colors.dart';
 import '../../auth/model/FollowUpModel.dart';
 import '../../auth/model/SchoolNameModel.dart';
+import '../../components/master_detail.dart';
 import '../../components/toolbar_layout.dart';
 import '../../viewModel/followup_viewmodel.dart';
 import '../../viewModel/schollname_dd_viewmodel.dart';
@@ -187,7 +188,10 @@ class _FollowUpFormViewState extends ConsumerState<FollowUpFormView> {
                   key: _formKey,
                   child: ListView(
                     padding: EdgeInsets.fromLTRB(
-                        20, 22, 20, 32 + MediaQuery.paddingOf(context).bottom),
+                        isTablet(context) ? pageSide(context) : 20,
+                        22,
+                        isTablet(context) ? pageSide(context) : 20,
+                        32 + MediaQuery.paddingOf(context).bottom),
                     children: [
                       if (_readOnly) _doneBanner(),
                       _label('School'),

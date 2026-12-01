@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../Values/Colors/app_colors.dart';
 import 'package:dropdown_button2/dropdown_button2.dart';
+import 'master_detail.dart';
 
 class ToolbarLayout extends ConsumerStatefulWidget {
   final String title;
@@ -169,8 +170,10 @@ class _ToolbarLayoutState extends ConsumerState<ToolbarLayout>
         decoration: const BoxDecoration(gradient: AppColors.headerGradient),
         padding: EdgeInsets.only(
           top: topPadding + 10,
-          left: 16,
-          right: 16,
+          // iPad: 24 to line up with the card grids / split views below;
+          // the gradient itself stays full width.
+          left: sidePadding(context),
+          right: sidePadding(context),
           bottom: 16,
         ),
         child: Column(

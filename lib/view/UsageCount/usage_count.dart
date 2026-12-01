@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sssbuddy/components/toolbar_layout.dart';
+import 'package:sssbuddy/components/master_detail.dart';
 import 'package:sssbuddy/view/UsageCount/widget/usage_section.dart';
 import 'package:sssbuddy/view/school_listview.dart';
 import '../../Values/Colors/app_colors.dart';
@@ -152,7 +153,12 @@ class _UsageCountScreenState extends ConsumerState<UsageCountScreen> {
             Expanded(
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(20),
+                // iPad: keep the date form and result card in a centred
+                // column instead of stretching edge to edge.
+                padding: EdgeInsets.symmetric(
+                  vertical: 20,
+                  horizontal: isTablet(context) ? pageSide(context) : 20,
+                ),
                 decoration: const BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.only(

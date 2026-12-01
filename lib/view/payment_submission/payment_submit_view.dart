@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../auth/model/FinancialYearModel.dart';
 import '../../auth/model/PaymentSubmissionModel.dart';
+import '../../components/master_detail.dart';
 import '../../core/network/DioClient.dart';
 import '../../viewModel/payment_submission_viewmodel.dart';
 import 'widget/payment_common.dart';
@@ -397,20 +398,24 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
         1 => _proforma == null
             ? null
             : PsBottomBar(
-                child: PsPrimaryButton(label: 'Continue', onPressed: () => _go(2)),
+                child: PageWidth(child: PsPrimaryButton(label: 'Continue', onPressed: () => _go(2))),
               ),
         2 => PsBottomBar(
-            child: PsPrimaryButton(
-              label: _uploading ? 'Reading the proof…' : 'Continue',
-              onPressed: _stored.isEmpty || _uploading ? null : () => _go(3),
+            child: PageWidth(
+              child: PsPrimaryButton(
+                label: _uploading ? 'Reading the proof…' : 'Continue',
+                onPressed: _stored.isEmpty || _uploading ? null : () => _go(3),
+              ),
             ),
           ),
         _ => PsBottomBar(
-            child: PsPrimaryButton(
-              label: 'Submit payment',
-              icon: Icons.send_rounded,
-              loading: _submitting,
-              onPressed: _uploading ? null : _submit,
+            child: PageWidth(
+              child: PsPrimaryButton(
+                label: 'Submit payment',
+                icon: Icons.send_rounded,
+                loading: _submitting,
+                onPressed: _uploading ? null : _submit,
+              ),
             ),
           ),
       };
@@ -428,7 +433,7 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
+          padding: EdgeInsets.fromLTRB(pageSide(context), 18, pageSide(context), 6),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -463,7 +468,7 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
               }
               return ListView.separated(
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                padding: EdgeInsets.fromLTRB(pageSide(context), 8, pageSide(context), 24),
                 itemCount: list.length + (list.length >= 50 ? 1 : 0),
                 separatorBuilder: (_, _) => const SizedBox(height: 8),
                 itemBuilder: (_, i) {
@@ -502,7 +507,7 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
       });
     }
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      padding: EdgeInsets.fromLTRB(pageSide(context), 16, pageSide(context), 24),
       children: [
         _SelectedSchool(customer: c, onChange: () => _go(0)),
         const SizedBox(height: 18),
@@ -551,7 +556,7 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
         if (p.read?.isOk == true) ...p.read!.warnings,
     }.toList();
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 18, 16, 24),
+      padding: EdgeInsets.fromLTRB(pageSide(context), 18, pageSide(context), 24),
       children: [
         _question('Upload the payment proof'),
         Text.rich(
@@ -645,7 +650,7 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
 
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      padding: EdgeInsets.fromLTRB(pageSide(context), 16, pageSide(context), 24),
       children: [
         // What it's for
         Container(

@@ -13,9 +13,13 @@ class LocalConveyenceCard extends StatelessWidget {
   final VoidCallback? onDetails;
   final String? VimsUserTypeId;
 
+  /// iPad split view: the claim shown in the right-hand pane.
+  final bool selected;
+
   const LocalConveyenceCard({
     super.key,
     required this.item,
+    this.selected = false,
     this.VimsUserTypeId,
     this.onEdit,
     this.onDelete,
@@ -103,6 +107,9 @@ class LocalConveyenceCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
+        border: selected
+            ? Border.all(color: const Color(0xFF4F6693), width: 2)
+            : null,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.06),

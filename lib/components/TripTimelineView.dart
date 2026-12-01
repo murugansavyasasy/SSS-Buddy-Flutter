@@ -8,6 +8,7 @@ import '../auth/model/OverallTripDetailsModel.dart';
 import '../auth/model/TrackPointModel.dart';
 import '../viewModel/root_tracker_viewmodel.dart';
 import 'TripRouteMap.dart';
+import 'master_detail.dart';
 
 // ─────────────────────────────────────────────
 // Headline numbers (shared with the map card)
@@ -226,7 +227,8 @@ class _TripTimelineViewState extends State<TripTimelineView> {
       onRefresh: widget.onRefresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        // iPad: centred readable column; phones keep 16.
+        padding: EdgeInsets.fromLTRB(pageSide(context), 4, pageSide(context), 24),
         children: completed
             ? _completedLayout(entries, stats, totalKm)
             : _liveLayout(entries, stats, totalKm),

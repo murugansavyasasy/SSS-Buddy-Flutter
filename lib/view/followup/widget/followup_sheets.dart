@@ -19,6 +19,8 @@ const _outcomeChips = [
 Future<void> _sheet(BuildContext context, Widget child) => showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      // Don't stretch edge to edge on iPad.
+      constraints: const BoxConstraints(maxWidth: 640),
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),

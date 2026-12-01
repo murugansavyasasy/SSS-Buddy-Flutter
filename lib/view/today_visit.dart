@@ -210,7 +210,10 @@ class _TodayVisitPageState extends ConsumerState<TodayVisitPage> {
         surfaceTintColor: Colors.white,
         insetPadding: const EdgeInsets.symmetric(horizontal: 24),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        child: Padding(
+        // iPad: don't stretch the dialog edge to edge (phones are narrower).
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 440),
+          child: Padding(
           padding: const EdgeInsets.all(24),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -262,6 +265,7 @@ class _TodayVisitPageState extends ConsumerState<TodayVisitPage> {
               ),
             ],
           ),
+        ),
         ),
       ),
     );
@@ -488,7 +492,9 @@ class _TodayVisitPageState extends ConsumerState<TodayVisitPage> {
 
   Widget _buildFixedBottomButtons() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      // iPad: line the buttons up with the centred form column.
+      padding: EdgeInsets.fromLTRB(
+          formSidePadding(context, 20), 12, formSidePadding(context, 20), 0),
       decoration: BoxDecoration(
         color: const Color(0xFFF5F7FA),
         boxShadow: [
@@ -524,7 +530,8 @@ class _TodayVisitPageState extends ConsumerState<TodayVisitPage> {
     }
     return AnimatedContainer(
       duration: const Duration(milliseconds: 400),
-      margin: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+      margin: EdgeInsets.fromLTRB(
+          formSidePadding(context, 20), 20, formSidePadding(context, 20), 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(

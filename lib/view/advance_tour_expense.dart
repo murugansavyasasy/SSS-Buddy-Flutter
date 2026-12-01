@@ -9,6 +9,7 @@ import 'package:sssbuddy/viewModel/advance_tourexpense_viewmodel.dart';
 
 import '../Values/Colors/app_colors.dart';
 import '../components/TourExpenseCard.dart';
+import '../components/master_detail.dart';
 import '../components/toolbar_layout.dart';
 import '../viewModel/login_view_model.dart';
 import 'dashboard.dart';
@@ -77,7 +78,11 @@ class AdvanceTourExpense extends ConsumerWidget {
                       return ResponsiveCardList(
                         // Bottom: clear the add button (ResponsiveCardList
                         // adds the navigation-bar inset).
-                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 80),
+                        padding: EdgeInsets.fromLTRB(
+                            isTablet(context) ? sidePadding(context) : 12,
+                            12,
+                            isTablet(context) ? sidePadding(context) : 12,
+                            80),
                         spacing: 0,
                         itemCount: list.length,
                         itemBuilder: (context, index) {

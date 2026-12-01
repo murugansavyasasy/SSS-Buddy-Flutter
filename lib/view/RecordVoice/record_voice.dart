@@ -18,6 +18,7 @@ import '../../auth/model/UploadState.dart';
 import '../../components/CustomRecordingButton.dart';
 import '../../components/demo_video_whatsapp.dart';
 import '../../components/CustomRecordingWaveWidget.dart';
+import '../../components/master_detail.dart';
 import '../../components/toolbar_layout.dart';
 import '../../core/audio/voice_audio.dart';
 import '../../viewModel/record_voice_viewmodel.dart';
@@ -423,7 +424,12 @@ class _RecordVoiceScreenState extends ConsumerState<RecordVoiceScreen> with Widg
                   Expanded(
                     child: Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(20),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: isTablet(context)
+                            ? pageSide(context, maxWidth: 560)
+                            : 20,
+                        vertical: 20,
+                      ),
                       decoration: const BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.vertical(
