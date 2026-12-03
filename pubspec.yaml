@@ -2,7 +2,7 @@ name: sssbuddy
 description: "A new version of SSS Score project"
 publish_to: 'none'
 
-version: 1.0.0+29
+version: 1.0.0+30
 
 environment:
   sdk: ^3.11.0
@@ -45,10 +45,13 @@ dependencies:
   flutter_local_notifications: ^22.3.3
   timezone: ^0.11.2
   audio_session: ^0.2.4
+  image_cropper: ^12.2.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  image_cropper_platform_interface: ^8.0.0
+  image_picker_platform_interface: ^2.11.2
 
   build_runner: ^2.4.8
 

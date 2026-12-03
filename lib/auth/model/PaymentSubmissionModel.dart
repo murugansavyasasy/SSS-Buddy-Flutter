@@ -34,6 +34,13 @@ DateTime? _date(Map m, List<String> keys) {
 
 Map<String, dynamic>? _map(dynamic v) => v is Map ? v.cast<String, dynamic>() : null;
 
+/// Submission status as text: "pending", or the label/name/code of an object.
+String _statusText(dynamic v) {
+  if (v is Map) v = _pick(v, ['label', 'name', 'value', 'code', 'status']);
+  final t = v?.toString().trim() ?? '';
+  return t.isEmpty ? 'pending' : t.toLowerCase();
+}
+
 /// "19175.00", 19175, null → 19175.0 (0 when missing or not a number).
 double parseAmount(dynamic v) {
   if (v is num) return v.toDouble();
@@ -328,7 +335,7 @@ class PaymentSubmission {
       referenceNumber: _str(j, ['referenceNumber', 'txnRef']),
       payerBank: _str(j, ['payerBank']),
       notes: _str(j, ['notes']),
-      status: _str(j, ['status'], 'pending').toLowerCase(),
+      status: _statusText(j['status']),
       receiptNumber: _str(j, ['receiptNumber']),
       reviewNotes: _str(j, ['reviewNotes']),
       reviewedByName: _str(j, ['reviewedByName']),
@@ -357,6 +364,12 @@ class PaymentSubmission {
         'withdrawn' => SubmissionStage.withdrawn,
         _ => bankTxn == null ? SubmissionStage.awaitingBank : SubmissionStage.foundInBank,
       };
+
+  /// The API's own status, readable: "pending" → "Pending", "in_review" → "In review".
+  String get statusLabel {
+    final t = status.replaceAll(RegExp(r'[_-]+'), ' ').trim();
+    return t.isEmpty ? 'Pending' : t[0].toUpperCase() + t.substring(1);
+  }
 
   bool get isTaxInvoice => invoiceStatus.toLowerCase() == 'active';
 

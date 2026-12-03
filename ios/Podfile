@@ -30,6 +30,10 @@ target 'Runner' do
 
   flutter_install_all_ios_pods File.dirname(File.realpath(__FILE__))
 
+  # image_cropper does `@import TOCropViewController;`, which needs a module map
+  # since use_frameworks! is not used here.
+  pod 'TOCropViewController', :modular_headers => true
+
   target 'RunnerTests' do
     inherit! :search_paths
   end
