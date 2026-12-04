@@ -560,6 +560,7 @@ void main() {
       await t.pumpWidget(_app(repo, const PaymentSubmissionDetailView(id: 501)));
       await t.pumpAndSettle();
       expect(find.text('Waiting for the credit to appear in an uploaded statement'), findsOneWidget);
+      expect(find.text('PENDING'), findsOneWidget, reason: 'chip shows the detail API status');
       await t.tap(find.text('Withdraw submission'));
       await t.pumpAndSettle();
       await t.tap(find.text('Withdraw'));

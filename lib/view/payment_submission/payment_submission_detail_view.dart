@@ -214,7 +214,7 @@ class _Summary extends StatelessWidget {
                   child: Text(formatRupees(s.amount),
                       style: const TextStyle(fontFamily: psFont, fontSize: 26, fontWeight: FontWeight.w800)),
                 ),
-                PsChip.stage(s.stage),
+                PsChip.status(s),
               ],
             ),
             const SizedBox(height: 6),
