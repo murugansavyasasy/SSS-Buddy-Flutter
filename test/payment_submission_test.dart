@@ -333,17 +333,14 @@ void main() {
       expect(page.totalPages, 3);
     });
 
-    test('403 on the probe hides the feature; other errors do not', () async {
+    test('403 reaches the screen as ApiException(403) for the no-access state', () async {
       adapter
         ..statusCode = 403
         ..reply = (_) => {'status': 'error', 'message': 'Forbidden'};
-      expect(await repo.hasAccess(), isFalse);
-      adapter.statusCode = 500;
-      expect(await repo.hasAccess(), isTrue);
-      adapter.statusCode = 200;
-      adapter.reply = (_) => {'status': 'success', 'data': []};
-      expect(await repo.hasAccess(), isTrue);
-      expect(adapter.calls.last.queryParameters['limit'], 1);
+      await expectLater(
+        repo.fetchSubmissions(),
+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'statusCode', 403)),
+      );
     });
 
     test('customers, proformas, detail and withdraw paths', () async {

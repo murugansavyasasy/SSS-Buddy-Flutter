@@ -120,19 +120,6 @@ class PaymentSubmissionRepository {
         return PsPage(items: items, page: page, totalPages: totalPages);
       });
 
-  /// False when the user's role has no PAYMENT_SUBMISSIONS permission (403).
-  /// Any other failure (offline, server down) counts as allowed.
-  Future<bool> hasAccess() async {
-    try {
-      await fetchSubmissions(limit: 1);
-      return true;
-    } on ApiException catch (e) {
-      return e.statusCode != 403;
-    } catch (_) {
-      return true;
-    }
-  }
-
   /// Schools in the user's team with a pending proforma (at most 50).
   Future<List<PsCustomer>> fetchCustomers({String search = ''}) => _guard(() async {
         final res = await _dio.get(

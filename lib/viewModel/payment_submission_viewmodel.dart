@@ -12,13 +12,6 @@ final paymentSubmissionRepositoryProvider = Provider<PaymentSubmissionRepository
 /// Failures show a Retry state instead of retrying silently.
 Duration? _noRetry(int retryCount, Object error) => null;
 
-/// False when the user's role can't use Payment Submissions (403); the
-/// dashboard hides the menu then.
-final paymentSubmissionAccessProvider = FutureProvider<bool>(
-  retry: _noRetry,
-  (ref) => ref.read(paymentSubmissionRepositoryProvider).hasAccess(),
-);
-
 /// List tabs and the status they send.
 enum PsTab { all, awaitingBank, receipted, rejected }
 
