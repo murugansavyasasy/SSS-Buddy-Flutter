@@ -18,8 +18,16 @@ String lbRangeLabel(CollectionsMonthwise data, LbPeriod period) {
   return '$left – ${DateFormat('MMM yyyy').format(b)}';
 }
 
+/// True when [query] matches the person's name or role (any case; every
+/// word typed must appear, so "ravi sales" finds "Venkataravi · Sales Manager").
+bool lbMatches(LbMember m, String query) {
+  final words = query.toLowerCase().split(RegExp(r'\s+')).where((w) => w.isNotEmpty);
+  final hay = '${m.name} ${m.role}'.toLowerCase();
+  return words.every(hay.contains);
+}
+
 /// Leaderboard tab: people ranked by money collected in the period.
-class ColLeaderboard extends StatelessWidget {
+class ColLeaderboard extends StatefulWidget {
   final CollectionsMonthwise data;
   final LbPeriod period;
   final ValueChanged<LbPeriod> onPeriod;
@@ -36,10 +44,35 @@ class ColLeaderboard extends StatelessWidget {
   });
 
   @override
+  State<ColLeaderboard> createState() => _ColLeaderboardState();
+}
+
+class _ColLeaderboardState extends State<ColLeaderboard> {
+  final _search = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  void _clear() {
+    _search.clear();
+    setState(() => _query = '');
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final data = widget.data, period = widget.period, onPeriod = widget.onPeriod, onOpen = widget.onOpen;
     final list = rankEntries(leaderboardFrom(data, period));
+    final searching = _query.trim().isNotEmpty;
+    final matches = searching ? list.where((r) => lbMatches(r.entry.member, _query)).toList() : const <RankedEntry>[];
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final side = pageSide(context, maxWidth: colMaxWidth);
     final meIndex = list.indexWhere((r) => r.entry.isMe);
+    // My rank bar would cover results while typing.
+    final showMe = meIndex >= 0 && !searching && !keyboardOpen;
     final podiumCount = list.where((r) => !r.isUnranked).take(3).length;
     final top = list.take(podiumCount).toList();
     final rest = list.skip(podiumCount).toList();
@@ -73,19 +106,87 @@ class ColLeaderboard extends StatelessWidget {
               ),
             ],
           ),
+          if (list.length > 1) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 44,
+              child: TextField(
+                controller: _search,
+                onChanged: (v) => setState(() => _query = v),
+                textInputAction: TextInputAction.search,
+                textCapitalization: TextCapitalization.words,
+                style: const TextStyle(fontSize: 14, color: colInk),
+                decoration: InputDecoration(
+                  hintText: 'Search by name or role',
+                  hintStyle: const TextStyle(fontSize: 14, color: colMuted),
+                  prefixIcon: const Icon(Icons.search_rounded, size: 20, color: colMuted),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close_rounded, size: 18, color: colMuted),
+                          onPressed: _clear,
+                        ),
+                  filled: true,
+                  fillColor: Colors.white,
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: colLine),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: const BorderSide(color: colAccent, width: 1.4),
+                  ),
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 14),
         ],
       ),
     );
 
+    final searchResults = <Widget>[
+      ColCentered(
+        child: ColSectionTitle(
+          'Results',
+          trailing: Text(peopleText(matches.length), style: const TextStyle(fontSize: 12.5, color: colMuted)),
+        ),
+      ),
+      if (matches.isEmpty)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 40),
+          child: Column(
+            children: [
+              const Icon(Icons.person_search_rounded, size: 40, color: colMuted),
+              const SizedBox(height: 8),
+              Text('No one matches "${_query.trim()}"',
+                  textAlign: TextAlign.center, style: const TextStyle(color: colMuted, fontSize: 14)),
+            ],
+          ),
+        ),
+      for (final r in matches)
+        ColCentered(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _RankRow(item: r, top: topAmount, onTap: () => onOpen(r.entry.member)),
+          ),
+        ),
+    ];
+
     return Stack(
       children: [
         ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: EdgeInsets.fromLTRB(
-              side, 4, side, (meIndex >= 0 ? 110.0 : 24.0) + MediaQuery.paddingOf(context).bottom),
+              side, 4, side, (showMe ? 110.0 : 24.0) + MediaQuery.paddingOf(context).bottom),
           children: [
             header,
-            if (list.isEmpty)
+            if (searching)
+              ...searchResults
+            else if (list.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 60),
                 child: Column(
@@ -137,7 +238,7 @@ class ColLeaderboard extends StatelessWidget {
             ],
           ],
         ),
-        if (meIndex >= 0)
+        if (showMe)
           Positioned(left: 0, right: 0, bottom: 0, child: _MyRankBar(list: list, meIndex: meIndex)),
       ],
     );
