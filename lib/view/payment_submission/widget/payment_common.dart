@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../../auth/model/PaymentSubmissionModel.dart';
+import '../../../core/network/DioClient.dart';
 import '../../../values/colors/app_colors.dart';
 
 /// Shared styling for Payment Submissions (School Chimes palette from the
@@ -335,7 +336,14 @@ class PsStateView extends StatelessWidget {
   });
 
   factory PsStateView.error(Object error, {VoidCallback? onRetry, String title = "Couldn't load"}) =>
-      PsStateView(
+      error is ApiException && error.statusCode == 403
+          ? const PsStateView(
+              icon: Icons.lock_outline_rounded,
+              title: 'No access',
+              message: "Your role can't use Payment Submissions. Ask your admin to enable it.",
+              isError: true,
+            )
+          : PsStateView(
         icon: Icons.wifi_off_rounded,
         title: title,
         message: error.toString(),
