@@ -52,7 +52,7 @@ List<MenuItem> getMenuItems({
       ),
       MenuItem(
         id: 22,
-        title: "Leaderboard",
+        title: "Collections & Leaderboard",
         icon: Icons.emoji_events_rounded,
         color: Colors.amber,
       ),
@@ -80,18 +80,26 @@ List<MenuItem> getMenuItems({
         icon: Icons.assignment_turned_in,
         color: Colors.purpleAccent,
       ),
-      MenuItem(
-        id: 6,
-        title: "Record Collection",
-        icon: Icons.payment,
-        color: Colors.pink,
-      ),
-      // Shown only when the role has PAYMENT_SUBMISSIONS (checked in the dashboard).
+      // MenuItem(
+      //   id: 6,
+      //   title: "Record Collection",
+      //   icon: Icons.payment,
+      //   color: Colors.pink,
+      // ),
+      // No API call on the dashboard: a role without PAYMENT_SUBMISSIONS sees a
+      // "no access" state inside the screen (403).
       MenuItem(
         id: 25,
         title: "Payment Submissions",
         icon: Icons.receipt_long_rounded,
         color: Color(0xFF4F6693),
+      ),
+      // Company-wide; roles without access see "No access" inside (403).
+      MenuItem(
+        id: 27,
+        title: "Revenue Tracker",
+        icon: Icons.query_stats_rounded,
+        color: Color(0xFF0891B2),
       ),
       MenuItem(
         id: 12,

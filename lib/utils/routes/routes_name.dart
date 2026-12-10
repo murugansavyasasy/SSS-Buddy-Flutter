@@ -29,7 +29,6 @@ class RoutesName {
   static const String tickets = "tickets";
   static const String ticketform = "ticket_form";
   static const String ticketdetail = "ticket_detail";
-  static const String leaderboard = "leaderboard";
   // Team Work (Chanthru only, see core/feature_flags.dart)
   static const String devDashboard = "dev_dashboard";
   static const String tasks = "team_tasks";
@@ -42,6 +41,8 @@ class RoutesName {
   static const String devLeaderboard = "dev_leaderboard";
   static const String exhibitions = "exhibitions";
   static const String paymentSubmissions = "payment_submissions";
+  static const String collections = "collections";
+  static const String revenueTracker = "revenue_tracker";
   static const String alert = "alert";
   static const String otp = "otp";
   static const String feedback = "feedback";

@@ -25,10 +25,11 @@ const Map<int, (IconData, Color)> _menuStyles = {
   19: (Icons.alt_route_rounded, Color(0xFF0EA5C6)), // Root Tracker
   20: (Icons.forum_rounded, Color(0xFF1FA463)), // Chat
   21: (Icons.event_repeat_rounded, Color(0xFFEF6A5A)), // Follow-ups
-  22: (Icons.military_tech_rounded, Color(0xFFD99A12)), // Leaderboard
+  22: (Icons.military_tech_rounded, Color(0xFFD99A12)), // Collections & Leaderboard
   23: (Icons.storefront_rounded, Color(0xFF3F5BD8)), // Exhibitions
   24: (Icons.confirmation_number_rounded, Color(0xFF12A37F)), // Tickets
   25: (Icons.receipt_long_rounded, Color(0xFF4F6693)), // Payment Submissions
+  27: (Icons.query_stats_rounded, Color(0xFF0891B2)), // Revenue Tracker
 };
 
 IconData menuIcon(MenuItem m) => _menuStyles[m.id]?.$1 ?? m.icon;

@@ -12,15 +12,14 @@ import '../components/dashboard_tile.dart';
 import '../components/menu_icon_style.dart';
 import '../components/glass_card.dart';
 import '../components/master_detail.dart';
-import '../components/upcoming_demo_card.dart';
-import 'leaderboard/widget/dashboard_leaderboard.dart';
+import '../components/month_collection_card.dart';
+import 'collections/widget/home_leaderboard_card.dart';
 import '../utils/routes/routes_name.dart';
 import '../core/notifications/local_notifications.dart';
 import '../viewModel/ticket_viewmodel.dart';
 import '../viewModel/followup_viewmodel.dart';
-import '../viewModel/demolist_view_model.dart';
+import '../viewModel/collections_viewmodel.dart';
 import '../viewModel/login_view_model.dart';
-import '../viewModel/payment_submission_viewmodel.dart';
 import '../viewModel/schoollist_view_model.dart';
 
 /// Home leaderboard card is hidden for now; set to true to show it again.
@@ -70,7 +69,6 @@ class Dashboard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final demoState = ref.watch(demoviewProvider);
     final schoolStats = ref.watch(schoolStatsProvider);
     final loginData = ref.watch(loginProvider);
     final openTickets = ref.watch(openTicketCountProvider);
@@ -84,13 +82,11 @@ class Dashboard extends ConsumerWidget {
       (_) => LocalNotifications.instance.flushPending(),
     );
 
-    // Payment Submissions only once the server confirms the role may use it.
-    final paymentAccess = ref.watch(paymentSubmissionAccessProvider).value ?? false;
     final menus = loginData.when(
       data: (data) => getMenuItems(
         vimsUserType: data?.roleName ?? "",
         schoolUserType: data?.roleCode ?? "",
-      ).where((m) => m.id != 25 || paymentAccess).toList(),
+      ),
       loading: () => <MenuItem>[],
       error: (_, __) => <MenuItem>[],
     );
@@ -150,7 +146,7 @@ class Dashboard extends ConsumerWidget {
                   ref.invalidate(ticketsProvider);
                   await Future.wait([
                     ref.refresh(schoolStatsProvider.future),
-                    ref.refresh(demoviewProvider.future),
+                    ref.refresh(monthCollectionProvider.future),
                   ]).catchError((_) => <Object>[]);
                 },
                 child: SingleChildScrollView(
@@ -334,106 +330,8 @@ class Dashboard extends ConsumerWidget {
 
                     const SizedBox(height: 20),
 
-                    AppEntrance(
-                      index: 3,
-                      delay: const Duration(milliseconds: 120),
-                      child: Row(
-                      children: [
-                        const Text(
-                          "Recent Demo",
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                            color: HomeGlass.ink,
-                          ),
-                        ),
-                        const Spacer(),
-                        GlassPill(
-                          light: true,
-                          onTap: () {
-                            Navigator.pushNamed(
-                              context,
-                              RoutesName.demolistview,
-                            );
-                          },
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                "View all",
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: HomeGlass.ink,
-                                ),
-                              ),
-                              SizedBox(width: 4),
-                              Icon(Icons.chevron_right_rounded,
-                                  size: 17, color: HomeGlass.ink),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    ),
-
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 84,
-                      child: demoState.when(
-                        loading: () =>
-                        const Center(
-                            child: CircularProgressIndicator(color: HomeGlass.ink)),
-
-                        error: (e, _) => Center(
-                            child: Text(e.toString(),
-                                style: TextStyle(color: HomeGlass.muted))),
-
-                        data: (demos) {
-                          if (demos.isEmpty) {
-                            return const Center(
-                              child: Text("No demo list found",
-                                  style: TextStyle(color: Color(0xFF6B7280))),
-                            );
-                          }
-
-                          final limitedList = demos.take(5).toList();
-
-                          return ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            clipBehavior: Clip.none,
-                            itemCount: limitedList.length,
-                            separatorBuilder: (_, __) =>
-                            const SizedBox(width: 12),
-                            itemBuilder: (context, index) {
-                              final demo = limitedList[index];
-
-                              return AppEntrance(
-                                index: index,
-                                step: const Duration(milliseconds: 80),
-                                delay: const Duration(milliseconds: 250),
-                                offsetX: 56,
-                                offsetY: 0,
-                                child: UpcomingDemoCard(
-                                demoId: demo.demoId.toString(),
-                                schoolName: demo.schoolName,
-                                principalNumber: demo.principalNumber,
-                                onTap: () {
-                                  Navigator.pushNamed(
-                                      context,
-                                      RoutesName.recordvoice,arguments: demo
-                                  );
-                                },
-                              ),
-                              );
-                            },
-                          );
-                        },
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
+                    /// THIS MONTH: billing + collection (hidden when both are zero).
+                    const MonthCollectionSection(),
 
                     /// LEADERBOARD (this month: top 3 + my rank) — hidden for now.
                     if (_showLeaderboardCard) ...[
@@ -572,7 +470,7 @@ class Dashboard extends ConsumerWidget {
                                   Navigator.pushNamed(context, RoutesName.followups);
                                   break;
                                 case 22:
-                                  Navigator.pushNamed(context, RoutesName.leaderboard);
+                                  Navigator.pushNamed(context, RoutesName.collections);
                                   break;
                                 case 23:
                                   Navigator.pushNamed(context, RoutesName.exhibitions);
@@ -582,6 +480,9 @@ class Dashboard extends ConsumerWidget {
                                   break;
                                 case 26:
                                   Navigator.pushNamed(context, RoutesName.devDashboard);
+                                  break;
+                                case 27:
+                                  Navigator.pushNamed(context, RoutesName.revenueTracker);
                                   break;
 
                               }
