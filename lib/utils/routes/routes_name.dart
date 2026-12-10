@@ -26,9 +26,10 @@ class RoutesName {
   static const String newchat = "new_chat";
   static const String followups = "followups";
   static const String followupform = "followup_form";
-  static const String leaderboard = "leaderboard";
   static const String exhibitions = "exhibitions";
   static const String paymentSubmissions = "payment_submissions";
+  static const String collections = "collections";
+  static const String revenueTracker = "revenue_tracker";
   static const String alert = "alert";
   static const String otp = "otp";
   static const String feedback = "feedback";

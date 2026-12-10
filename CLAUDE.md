@@ -50,7 +50,7 @@ repository/
   app_url.dart         Base URLs (VIMS, School, AWS)
   app_endpoint.dart    All endpoint paths as static constants / builder functions
   clientrepository.dart    Main repository for most features (~900 lines)
-  exhibition_repository.dart, followup_repository.dart, leaderboard_repository.dart  Per-module repositories
+  exhibition_repository.dart, followup_repository.dart, collections_repository.dart  Per-module repositories
 utils/
   routes/routes.dart, routes_name.dart   Named-route table (onGenerateRoute)
   network_utils.dart   ConnectivityWrapper (wraps every page via MaterialApp.builder)
@@ -124,7 +124,8 @@ Named routes only: add a constant to `RoutesName` and a `case` in `Routes.genera
 
 - **Chat** (`core/chat/chat_service.dart`) runs in local demo mode with in-memory data; no backend yet.
 - **Follow-ups** use device-only storage (`LocalFollowUpRepository`) behind the abstract `FollowUpRepository`.
-- **Leaderboard** uses `DemoLeaderboardRepository` (sample data) behind `LeaderboardRepository`.
+- **Collections & Leaderboard** (menu 22, `view/collections/`, route `RoutesName.collections` with `CollectionsArgs`) is one module on `GET api/mobile/collections/monthwise` (`collectionsMonthwiseProvider` in `viewModel/collections_viewmodel.dart`). Overview tab: year total, month-by-month chart, top collectors, or one person's numbers. Leaderboard tab: people ranked by money collected per Month / Quarter / Year (`leaderboardFrom()` / `lbRange()` in `LeaderboardModel.dart`); tapping a person opens their Overview. The home "This month" card uses `GET api/mobile/collections/current-month`.
+- **Revenue Tracker** (menu 27, `view/revenue_tracker/`, route `RoutesName.revenueTracker`): company-wide `GET api/mobile/revenue-tracker?financialYearId=` (`revenueTrackerProvider`, model `RevenueTrackerModel.dart`). Billing, Collection and Pending are three separate tabs, never compared with each other; variance green when ahead of budget, red when behind, "—" with no budget; 403 shows "No access". Reuses the Collections design kit (`view/collections/widget/collections_widgets.dart`).
 - **Voice recording/upload:** `record` + `just_audio`; upload = get presigned URL (`awsGet`) → `s3Put`.
 - **Trip tracking / Today Visit / Root Tracker:** `geolocator`, `flutter_map` + `vector_map_tiles`; backend contract in `docs/ROOT_TRACKER_API.md`.
 - **Excel export:** `view/TripExcelExporter.dart` (`excel` + `path_provider` + `share_plus`).

@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../Values/Colors/app_colors.dart';
 import '../../../auth/model/LeaderboardModel.dart';
+import '../../../utils/inr_format.dart';
 import '../../../utils/routes/routes_name.dart';
-import '../../../viewModel/leaderboard_viewmodel.dart';
-import 'leaderboard_common.dart';
+import '../../../viewModel/collections_viewmodel.dart';
+import '../collections_view.dart';
+import 'collections_widgets.dart';
 
-/// Home page section: this month's top 3 plus the user's own rank.
+/// Home page section (hidden for now): this month's top 3 by money
+/// collected plus the user's own rank.
 class DashboardLeaderboard extends ConsumerWidget {
   const DashboardLeaderboard({super.key});
 
@@ -19,9 +22,8 @@ class DashboardLeaderboard extends ConsumerWidget {
     if (async.hasError) return const SizedBox.shrink();
 
     void openFull() {
-      ref.read(leaderboardPeriodProvider.notifier).set(LbPeriod.month);
-      ref.read(leaderboardMetricProvider.notifier).set(LbMetric.overall);
-      Navigator.pushNamed(context, RoutesName.leaderboard);
+      Navigator.pushNamed(context, RoutesName.collections,
+          arguments: const CollectionsArgs(tab: CollectionsTab.leaderboard));
     }
 
     return Column(
@@ -76,6 +78,7 @@ class DashboardLeaderboard extends ConsumerWidget {
       );
     }
     final top = list.take(3).toList();
+    final topAmount = list.first.entry.amount;
     final me = list.where((r) => r.entry.isMe).firstOrNull;
     final meInTop = me != null && top.any((r) => r.entry.isMe);
 
@@ -83,7 +86,7 @@ class DashboardLeaderboard extends ConsumerWidget {
       children: [
         for (var i = 0; i < top.length; i++) ...[
           if (i > 0) const Divider(height: 1, color: Color(0xFFF1F5F9)),
-          _Row(item: top[i]),
+          _Row(item: top[i], top: topAmount),
         ],
         if (me != null && !meInTop) ...[
           Padding(
@@ -99,7 +102,7 @@ class DashboardLeaderboard extends ConsumerWidget {
               ],
             ),
           ),
-          _Row(item: me),
+          _Row(item: me, top: topAmount),
         ],
       ],
     );
@@ -108,13 +111,16 @@ class DashboardLeaderboard extends ConsumerWidget {
 
 class _Row extends StatelessWidget {
   final RankedEntry item;
-  const _Row({required this.item});
+
+  /// The leader's amount; the bar shows this person's share of it.
+  final double top;
+  const _Row({required this.item, required this.top});
 
   @override
   Widget build(BuildContext context) {
     final e = item.entry;
     final top3 = item.rank <= 3;
-    final score = e.overallScore;
+    final share = top <= 0 ? 0.0 : (e.amount / top).clamp(0.0, 1.0).toDouble();
 
     return Container(
       margin: EdgeInsets.symmetric(vertical: e.isMe && !top3 ? 6 : 0),
@@ -163,7 +169,7 @@ class _Row extends StatelessWidget {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
-                    value: (score / 100).clamp(0.0, 1.0),
+                    value: share,
                     minHeight: 4,
                     backgroundColor: const Color(0xFFE8EDF6),
                     valueColor: const AlwaysStoppedAnimation(AppColors.primary),
@@ -174,12 +180,12 @@ class _Row extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           SizedBox(
-            width: 44,
+            width: 64,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  '${score.round()}%',
+                  inrShort(e.amount),
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,

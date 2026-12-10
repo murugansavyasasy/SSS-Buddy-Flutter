@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sssbuddy/View/login.dart';
 import 'package:sssbuddy/auth/model/Demolist.dart';
+import 'package:sssbuddy/auth/model/MonthCollectionModel.dart';
 import 'package:sssbuddy/auth/model/Validatelogin.dart';
 import 'package:sssbuddy/auth/model/Versioncheck.dart';
 import 'package:sssbuddy/core/storage/secure_storage.dart';
@@ -11,13 +12,15 @@ import 'package:sssbuddy/main.dart';
 import 'package:sssbuddy/provider/app_providers.dart';
 import 'package:sssbuddy/repository/clientrepository.dart';
 import 'package:sssbuddy/view/dashboard.dart';
+import 'package:sssbuddy/viewModel/collections_viewmodel.dart';
 
-/// Regression: after logout and a new login, the dashboard showed "No demo
-/// list found". The restart kept the old Navigator (global key), so the
+/// Regression: after logout and a new login, the dashboard loaded its data
+/// with an empty login (it showed "No demo list found"). The restart kept the old Navigator (global key), so the
 /// login screen saved the user into the old ProviderScope and the new
 /// dashboard read an empty login.
 class _Repo implements ClientRepository {
-  int demoCalls = 0;
+  /// School login ids the dashboard's school stats were loaded with.
+  final schoolCalls = <String>[];
 
   @override
   Future<Versioncheck> getVersionCheckDetails() async => Versioncheck.fromJson({
@@ -45,13 +48,13 @@ class _Repo implements ClientRepository {
       });
 
   @override
-  Future<List<Demolist>> getdemolist(String schoolLoginId) async {
-    demoCalls++;
-    return [Demolist.fromJson({'SchoolName': 'Demo School $schoolLoginId', 'DemoId': 1})];
-  }
+  Future<List<Demolist>> getdemolist(String schoolLoginId) async => [];
 
   @override
-  Future<List<dynamic>> postschoollist(String schoolLoginId) async => [];
+  Future<List<dynamic>> postschoollist(String schoolLoginId) async {
+    schoolCalls.add(schoolLoginId);
+    return [];
+  }
 
   @override
   dynamic noSuchMethod(Invocation i) => throw UnimplementedError('${i.memberName}');
@@ -75,7 +78,7 @@ Future<void> _login(WidgetTester t) async {
 }
 
 void main() {
-  testWidgets('logout then login again: dashboard loads the demo list', (t) async {
+  testWidgets('logout then login again: dashboard loads with the new login', (t) async {
     FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({});
     t.view.physicalSize = const Size(390, 844) * 3;
@@ -83,12 +86,14 @@ void main() {
     addTearDown(t.view.reset);
     final repo = _Repo();
 
-    await t.pumpWidget(AppRoot(overrides: [repositoryProvider.overrideWithValue(repo)]));
+    await t.pumpWidget(AppRoot(overrides: [
+      repositoryProvider.overrideWithValue(repo),
+      monthCollectionProvider.overrideWith((ref) async => const MonthCollection()),
+    ]));
     await _settle(t);
     await _login(t);
     expect(find.byType(Dashboard, skipOffstage: false), findsOneWidget);
-    expect(find.text('Demo School 55', skipOffstage: false), findsOneWidget);
-    expect(repo.demoCalls, 1);
+    expect(repo.schoolCalls, ['55']);
 
     // Logout, as the header menu does.
     final ctx = t.element(find.byType(Dashboard, skipOffstage: false));
@@ -99,8 +104,7 @@ void main() {
     // Fresh start: splash → login (not a leftover screen of the old app).
     await _login(t);
     expect(find.byType(Dashboard, skipOffstage: false), findsOneWidget);
-    expect(repo.demoCalls, 2);
-    expect(find.text('Demo School 55', skipOffstage: false), findsOneWidget);
-    expect(find.text('No demo list found', skipOffstage: false), findsNothing);
+    // Loaded again with the new login's school id, not an empty one.
+    expect(repo.schoolCalls, ['55', '55']);
   });
 }

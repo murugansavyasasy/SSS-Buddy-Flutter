@@ -1,40 +1,16 @@
-import 'package:flutter/material.dart';
+import 'CollectionsMonthwiseModel.dart';
 
-enum LbMetric {
-  overall('Overall', Icons.emoji_events_rounded, false),
-  demos('Demos', Icons.co_present_rounded, false),
-  pos('POs', Icons.description_rounded, false),
-  poValue('PO Value', Icons.trending_up_rounded, true),
-  collection('Collection', Icons.account_balance_wallet_rounded, true);
-
-  final String label;
-  final IconData icon;
-  final bool isCurrency;
-
-  const LbMetric(this.label, this.icon, this.isCurrency);
-
-  /// Metrics that have their own target (overall is derived from these).
-  static const scored = [demos, pos, poValue, collection];
-}
+/// Leaderboard: people ranked by money collected (from
+/// GET /api/mobile/collections/monthwise, "byAccountManager").
 
 enum LbPeriod {
-  week('This Week'),
-  month('This Month'),
-  quarter('This Quarter');
+  month('Month'),
+  quarter('Quarter'),
+  year('Year');
 
   final String label;
 
   const LbPeriod(this.label);
-}
-
-class LbScore {
-  final double achieved;
-  final double target;
-
-  const LbScore(this.achieved, this.target);
-
-  /// Achievement as a fraction of target (can exceed 1).
-  double get ratio => target <= 0 ? 0 : achieved / target;
 }
 
 class LbMember {
@@ -48,62 +24,105 @@ class LbMember {
 class LbEntry {
   final LbMember member;
   final bool isMe;
-  final Map<LbMetric, LbScore> scores;
 
-  /// Rank in the previous period for the overall score; null if unknown.
+  /// Money collected in the period.
+  final double amount;
+  final int receipts;
+
+  /// Rank in the previous period; null if unknown (first period of the year).
   final int? previousRank;
 
   const LbEntry({
     required this.member,
     required this.isMe,
-    required this.scores,
+    required this.amount,
+    this.receipts = 0,
     this.previousRank,
   });
-
-  /// Average % of target across the scored metrics, each capped at 150%
-  /// so one huge number can't carry the whole score.
-  double get overallScore {
-    final r = LbMetric.scored
-        .map((m) => (scores[m]?.ratio ?? 0).clamp(0.0, 1.5))
-        .toList();
-    return r.isEmpty ? 0 : r.reduce((a, b) => a + b) / r.length * 100;
-  }
-
-  /// Value used for ranking by [metric].
-  double valueFor(LbMetric metric) => metric == LbMetric.overall
-      ? overallScore
-      : scores[metric]?.achieved ?? 0;
-
-  /// 0..1 progress towards target for [metric] (overall: score / 100).
-  double progressFor(LbMetric metric) => metric == LbMetric.overall
-      ? (overallScore / 100).clamp(0.0, 1.0)
-      : (scores[metric]?.ratio ?? 0).clamp(0.0, 1.0);
 }
 
-/// An entry with its rank for the selected metric.
+/// An entry with its rank.
 class RankedEntry {
   final int rank;
   final LbEntry entry;
 
   const RankedEntry(this.rank, this.entry);
 
-  /// Positive = moved up since last period (overall ranking only).
+  /// Nothing collected in the period: shown without a rank or medal.
+  bool get isUnranked => entry.amount <= 0;
+
+  /// Positive = moved up since the previous period.
   int? get rankChange =>
-      entry.previousRank == null ? null : entry.previousRank! - rank;
+      entry.previousRank == null || isUnranked ? null : entry.previousRank! - rank;
 }
 
-/// Ranks by value (desc); equal values share a rank (1, 2, 2, 4).
-List<RankedEntry> rankEntries(List<LbEntry> entries, LbMetric metric) {
+/// Ranks by amount (desc); equal amounts share a rank (1, 2, 2, 4).
+List<RankedEntry> rankEntries(List<LbEntry> entries) {
   final sorted = [...entries]
     ..sort((a, b) {
-      final c = b.valueFor(metric).compareTo(a.valueFor(metric));
+      final c = b.amount.compareTo(a.amount);
       return c != 0 ? c : a.member.name.compareTo(b.member.name);
     });
   final out = <RankedEntry>[];
   for (var i = 0; i < sorted.length; i++) {
-    final tie = i > 0 &&
-        sorted[i].valueFor(metric) == sorted[i - 1].valueFor(metric);
+    final tie = i > 0 && sorted[i].amount == sorted[i - 1].amount;
     out.add(RankedEntry(tie ? out[i - 1].rank : i + 1, sorted[i]));
   }
   return out;
+}
+
+/// Month indexes (into the April → March list) of [period], ending at the
+/// current month [ci]: this month, this quarter (Apr–Jun, Jul–Sep, Oct–Dec,
+/// Jan–Mar) so far, or the year so far. [previous] = the period before
+/// (null when it falls before April).
+({int from, int to})? lbRange(LbPeriod period, int ci, {bool previous = false}) {
+  switch (period) {
+    case LbPeriod.month:
+      final m = previous ? ci - 1 : ci;
+      return m < 0 ? null : (from: m, to: m);
+    case LbPeriod.quarter:
+      final q = ci ~/ 3 - (previous ? 1 : 0);
+      if (q < 0) return null;
+      return (from: q * 3, to: previous ? q * 3 + 2 : ci);
+    case LbPeriod.year:
+      return previous ? null : (from: 0, to: ci);
+  }
+}
+
+/// Leaderboard entries for [period] from month-wise collections. Schools
+/// with no account manager (id null) are left out: they are not a person.
+List<LbEntry> leaderboardFrom(CollectionsMonthwise data, LbPeriod period) {
+  final people = data.byAccountManager.where((p) => !p.isUnassigned).toList();
+  final ci = data.currentIndex;
+  final range = lbRange(period, ci)!;
+  final prev = lbRange(period, ci, previous: true);
+
+  LbMember member(CollectionPerson p) =>
+      LbMember(id: p.id.toString(), name: p.name, role: p.roleName);
+
+  // Previous rank only for people who collected something then.
+  Map<String, int>? prevRank;
+  if (prev != null) {
+    prevRank = {
+      for (final r in rankEntries([
+        for (final p in people)
+          LbEntry(member: member(p), isMe: false, amount: p.sumOf(prev.from, prev.to).amount),
+      ]))
+        if (!r.isUnranked) r.entry.member.id: r.rank,
+    };
+  }
+
+  return [
+    for (final p in people)
+      () {
+        final s = p.sumOf(range.from, range.to);
+        return LbEntry(
+          member: member(p),
+          isMe: p.isMe,
+          amount: s.amount,
+          receipts: s.receipts,
+          previousRank: prevRank?[p.id.toString()],
+        );
+      }(),
+  ];
 }

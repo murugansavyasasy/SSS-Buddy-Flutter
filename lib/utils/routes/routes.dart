@@ -27,7 +27,8 @@ import '../../view/chat/new_chat_view.dart';
 import '../../auth/model/FollowUpModel.dart';
 import '../../view/followup/followup_form_view.dart';
 import '../../view/followup/followup_list_view.dart';
-import '../../view/leaderboard/leaderboard_view.dart';
+import '../../view/collections/collections_view.dart';
+import '../../view/revenue_tracker/revenue_tracker_view.dart';
 import '../../view/exhibition/exhibition_list_view.dart';
 import '../../view/customer_list_view.dart';
 import '../../view/demo_list.dart';
@@ -137,11 +138,21 @@ class Routes {
       case RoutesName.chat:
         return MaterialPageRoute(builder: (context) => const ChatListView());
 
-      case RoutesName.leaderboard:
-        return MaterialPageRoute(builder: (context) => const LeaderboardView());
 
       case RoutesName.exhibitions:
         return MaterialPageRoute(builder: (context) => const ExhibitionListView());
+
+      case RoutesName.collections:
+        // Optional CollectionsArgs: which tab, and/or one account manager.
+        final a = settings.arguments;
+        return MaterialPageRoute(
+          builder: (context) => CollectionsView(
+            args: a is CollectionsArgs ? a : CollectionsArgs(accountManagerId: a is int ? a : null),
+          ),
+        );
+
+      case RoutesName.revenueTracker:
+        return MaterialPageRoute(builder: (context) => const RevenueTrackerView());
 
       case RoutesName.paymentSubmissions:
         return MaterialPageRoute(builder: (context) => const PaymentSubmissionsView());

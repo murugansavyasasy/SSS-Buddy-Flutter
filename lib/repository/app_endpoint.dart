@@ -59,6 +59,13 @@ class AppEndpoint {
   static const graditServerList = "api/insights/gradit/list-server";
   static const graditServerUpdateFlag = "api/insights/gradit/update-server-flag";
 
+  // Home card: this month's billing + collection totals
+  static const collectionsCurrentMonth = "api/mobile/collections/current-month";
+  // Collections screen + leaderboard: money collected per month of a financial year
+  static const collectionsMonthwise = "api/mobile/collections/monthwise";
+  // Revenue Tracker: company-wide billing / collection / pending per month
+  static const revenueTracker = "api/mobile/revenue-tracker";
+
   // Payment submissions (payment proof against a pending proforma)
   static const paymentSubmissions = "api/mobile/payment-submissions";
   static const paymentSubmissionCustomers = "api/mobile/payment-submissions/customers";
