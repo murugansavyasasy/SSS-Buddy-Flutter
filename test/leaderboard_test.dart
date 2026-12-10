@@ -222,4 +222,60 @@ void main() {
     expect(find.textContaining('Your rank'), findsOneWidget);
     expect(find.byTooltip('Show everyone'), findsNothing);
   });
+
+  test('search matches name or role, every word, any case', () {
+    const m = LbMember(id: '6', name: 'Venkataravi C R', role: 'Sales Manager');
+    expect(lbMatches(m, 'ravi'), isTrue);
+    expect(lbMatches(m, 'VENKAT'), isTrue);
+    expect(lbMatches(m, 'ravi manager'), isTrue);
+    expect(lbMatches(m, '  sales  '), isTrue);
+    expect(lbMatches(m, 'ravi executive'), isFalse);
+  });
+
+  testWidgets('leaderboard search: results keep their real rank; no match; clear', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(ProviderScope(
+      overrides: [collectionsMonthwiseProvider.overrideWith((ref, q) async => sample())],
+      child: const MaterialApp(home: CollectionsView(args: CollectionsArgs(tab: CollectionsTab.leaderboard))),
+    ));
+    await tester.pumpAndSettle();
+    expect(find.text('Search by name or role'), findsOneWidget);
+
+    // Dec: Avinash 1, Bala 1 (tie), me 3. Searching "venkat" shows me at #3.
+    await tester.enterText(find.byType(TextField), 'venkat');
+    await tester.pumpAndSettle();
+    expect(find.text('Results'), findsOneWidget);
+    expect(find.text('1 person'), findsOneWidget);
+    expect(find.text('Venkataravi C R (you)'), findsOneWidget);
+    expect(find.text('3'), findsOneWidget);
+    expect(find.text('Avinash Chavan'), findsNothing);
+    expect(find.byIcon(Icons.workspace_premium_rounded), findsNothing); // no podium
+    expect(find.textContaining('Your rank'), findsNothing);
+
+    // Search survives a period change.
+    await tester.tap(find.text('Year'));
+    await tester.pumpAndSettle();
+    expect(find.text('Venkataravi C R (you)'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'zzz');
+    await tester.pumpAndSettle();
+    expect(find.text('No one matches "zzz"'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Results'), findsNothing);
+    expect(find.byIcon(Icons.workspace_premium_rounded), findsOneWidget);
+    expect(find.textContaining('Your rank'), findsOneWidget);
+
+    // Tapping a result opens the person.
+    await tester.enterText(find.byType(TextField), 'bala');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bala Murugan'));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Show everyone'), findsOneWidget);
+  });
 }
