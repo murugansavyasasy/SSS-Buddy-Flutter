@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../auth/model/OverallTripDetailsModel.dart';
+import '../auth/model/TeamKmModel.dart';
 class _Stop {
   final String label;
   final double? lat;
@@ -505,6 +506,93 @@ class TripExcelExporter {
       return null;
     }
   }
+  /// S.No · Member · Total Km · Total Amount for the month, then
+  /// the previous month's km and amount, plus a totals row.
+  static List<int> buildTeamKmWorkbook({required DateTime month, required List<TeamKmRow> rows}) {
+    final excel = Excel.createExcel();
+    excel.rename('Sheet1', 'Team Kilometres');
+    final sheet = excel['Team Kilometres'];
+    final monthFmt = DateFormat('MMMM yyyy');
+    final prevLabel = DateFormat('MMM yyyy').format(TeamKmRow.previousMonth(month));
+    const cols = 6;
+    final rate = TeamKmRow.ratePerKm;
+
+    _kv(sheet, 'Report', TextCellValue('Team kilometres (approx. road km)'));
+    _kv(sheet, 'Month', TextCellValue(monthFmt.format(month)));
+    _kv(sheet, 'Previous Month', TextCellValue(monthFmt.format(TeamKmRow.previousMonth(month))));
+    _kv(sheet, 'Rate per Km', TextCellValue('₹${rate % 1 == 0 ? rate.toInt() : rate}'));
+    _kv(sheet, 'Members', IntCellValue(rows.length));
+    sheet.appendRow([TextCellValue('')]);
+
+    _addHeader(
+      sheet,
+      [
+        'S.No',
+        'Member',
+        'Total Km',
+        'Total Amount',
+        'Previous Month Km ($prevLabel)',
+        'Previous Month Amount ($prevLabel)',
+      ],
+      [6, 30, 12, 14, 18, 20],
+    );
+
+    for (var i = 0; i < rows.length; i++) {
+      final row = rows[i];
+      if (row.error != null) {
+        sheet.appendRow([
+          IntCellValue(i + 1),
+          TextCellValue(row.name),
+          TextCellValue("Couldn't load: ${row.error}"),
+        ]);
+        sheet
+            .cell(CellIndex.indexByColumnRow(columnIndex: 2, rowIndex: sheet.maxRows - 1))
+            .cellStyle = _noEntryStyle;
+        continue;
+      }
+      sheet.appendRow([
+        IntCellValue(i + 1),
+        TextCellValue(row.name),
+        _km(row.km),
+        _km(row.amount),
+        _km(row.prevKm),
+        _km(row.prevAmount),
+      ]);
+      for (var c = 2; c < cols; c++) {
+        sheet
+            .cell(CellIndex.indexByColumnRow(columnIndex: c, rowIndex: sheet.maxRows - 1))
+            .cellStyle = _numStyle;
+      }
+    }
+
+    final t = TeamKmTotals.of(rows);
+    sheet.appendRow([
+      TextCellValue(''),
+      TextCellValue('Total'),
+      _km(t.km),
+      _km(t.amount),
+      _km(t.prevKm),
+      _km(t.prevAmount),
+    ]);
+    final totalRow = sheet.maxRows - 1;
+    for (var c = 0; c < cols; c++) {
+      sheet.cell(CellIndex.indexByColumnRow(columnIndex: c, rowIndex: totalRow)).cellStyle =
+          c >= 2 ? _totalNumStyle : _totalStyle;
+    }
+
+    for (var r = 0; r < sheet.maxRows; r++) {
+      for (var c = 0; c < cols; c++) {
+        final cell = sheet.cell(CellIndex.indexByColumnRow(columnIndex: c, rowIndex: r));
+        if (cell.cellStyle == null) cell.cellStyle = _baseStyle;
+      }
+    }
+    excel.setDefaultSheet('Team Kilometres');
+
+    final bytes = excel.encode();
+    if (bytes == null) throw Exception("Couldn't create the Excel file");
+    return bytes;
+  }
+
   static void _kv(
       Sheet sheet,
       String label,

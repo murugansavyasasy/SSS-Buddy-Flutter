@@ -49,9 +49,13 @@ class MonthDropdown extends StatelessWidget {
                         color: AppColors.primary,
                       ),
                       const SizedBox(width: 8),
-                      Text(
-                        DateFormat('MMMM yyyy').format(m),
-                        style: const TextStyle(fontSize: 13),
+                      Flexible(
+                        child: Text(
+                          DateFormat('MMMM yyyy').format(m),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 13),
+                        ),
                       ),
                     ],
                   ),

@@ -27,23 +27,23 @@ class TimeInfo extends StatelessWidget {
               ? [
             Text(
               label,
-              style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
             ),
             const SizedBox(width: 3),
-            Icon(icon, size: 12, color: Colors.grey.shade500),
+            Icon(icon, size: 13, color: Colors.grey.shade500),
           ]
               : [
-            Icon(icon, size: 12, color: Colors.grey.shade500),
+            Icon(icon, size: 13, color: Colors.grey.shade500),
             const SizedBox(width: 3),
             Text(
               label,
-              style: TextStyle(fontSize: 10, color: Colors.grey.shade500),
+              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
             ),
           ],
         ),
         Text(
           time != null ? time!.trim() : '—',
-          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500),
+          style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
         ),
       ],
     );
