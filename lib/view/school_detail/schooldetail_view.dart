@@ -5,7 +5,9 @@ import 'package:sssbuddy/view/school_listview.dart';
 import 'package:sssbuddy/view/UsageCount/usage_count.dart';
 import '../../Values/Colors/app_colors.dart';
 import '../../components/master_detail.dart';
+import '../../components/phone_call.dart';
 import '../../components/toolbar_layout.dart';
+import '../../components/whatsapp_chat.dart';
 import '../ManagementInfo/management_info.dart';
 
 const Color _navy = Color(0xFF1A3A5C);
@@ -630,9 +632,64 @@ class _ContactTile extends StatelessWidget {
               ],
             ),
           ),
-          Icon(Icons.call_rounded, size: 18, color: Colors.green.shade600),
+          if (canWhatsAppChat(number)) ...[
+            _RoundAction(
+              tooltip: 'WhatsApp ${name == '-' ? number : name}',
+              color: whatsAppGreen,
+              onTap: () async {
+                final ok = await openWhatsAppChat(number);
+                if (!ok && context.mounted) _snack(context, 'Could not open WhatsApp');
+              },
+              child: const WhatsAppGlyph(size: 19),
+            ),
+            const SizedBox(width: 8),
+          ],
+          if (_canCall)
+            _RoundAction(
+              tooltip: 'Call ${name == '-' ? number : name}',
+              color: Colors.green.shade600,
+              onTap: () => PhoneCall.dial(number),
+              child: const Icon(Icons.call_rounded, size: 19, color: Colors.white),
+            ),
         ],
       ),
     );
   }
+
+  bool get _canCall => number.replaceAll(RegExp(r'[^\d]'), '').length >= 6;
+
+  static void _snack(BuildContext context, String text) {
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      SnackBar(content: Text(text), backgroundColor: Colors.red.shade600, behavior: SnackBarBehavior.floating),
+    );
+  }
+}
+
+/// Round filled action (Call / WhatsApp) beside a contact, 40 px to tap.
+class _RoundAction extends StatelessWidget {
+  final String tooltip;
+  final Color color;
+  final VoidCallback onTap;
+  final Widget child;
+
+  const _RoundAction({required this.tooltip, required this.color, required this.onTap, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: Semantics(
+          button: true,
+          label: tooltip,
+          excludeSemantics: true,
+          child: Material(
+            color: color,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox(width: 40, height: 40, child: Center(child: child)),
+            ),
+          ),
+        ),
+      );
 }
