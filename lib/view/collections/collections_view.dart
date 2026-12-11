@@ -9,6 +9,7 @@ import '../../components/master_detail.dart';
 import '../../components/toolbar_layout.dart';
 import '../../core/network/DioClient.dart';
 import '../../viewModel/collections_viewmodel.dart';
+import '../../auth/model/FinancialYearModel.dart';
 import '../../viewModel/financialyear_dd_viewmodel.dart';
 import 'widget/collections_leaderboard.dart';
 import 'widget/collections_overview.dart';
@@ -42,8 +43,13 @@ class CollectionsView extends ConsumerStatefulWidget {
 class _CollectionsViewState extends ConsumerState<CollectionsView> {
   late CollectionsTab _tab = widget.args.tab;
 
-  /// null = current financial year.
+  /// Year picked in the dropdown; null = not picked (use the current one).
   int? _fyId;
+
+  /// The year to load: the picked one, else the financial year containing
+  /// today (from the year list, not the server's default). Null only when the
+  /// year list could not be loaded; the server then picks.
+  int? get _yearId => _fyId ?? currentFinancialYear(ref.read(financialyearProvider).value ?? const [])?.id;
 
   /// Overview narrowed to one person (null = everyone in scope).
   late int? _managerId = widget.args.accountManagerId;
@@ -56,8 +62,8 @@ class _CollectionsViewState extends ConsumerState<CollectionsView> {
   int? _month;
   LbPeriod _period = LbPeriod.month;
 
-  CollectionsQuery get _overviewQuery => (financialYearId: _fyId, accountManagerId: _managerId);
-  CollectionsQuery get _everyoneQuery => (financialYearId: _fyId, accountManagerId: null);
+  CollectionsQuery get _overviewQuery => (financialYearId: _yearId, accountManagerId: _managerId);
+  CollectionsQuery get _everyoneQuery => (financialYearId: _yearId, accountManagerId: null);
   CollectionsQuery get _shownQuery => _tab == CollectionsTab.overview ? _overviewQuery : _everyoneQuery;
 
   bool get _canClearPerson => _managerId != null && _managerId != widget.args.accountManagerId;
@@ -101,9 +107,14 @@ class _CollectionsViewState extends ConsumerState<CollectionsView> {
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(collectionsMonthwiseProvider(_shownQuery));
-    final years = ref.watch(financialyearProvider).value ?? const [];
-    final shownFy = _fyId ?? async.value?.financialYear.id;
+    final yearsAsync = ref.watch(financialyearProvider);
+    final years = yearsAsync.value ?? const [];
+    // Wait for the year list before loading, so the server's default year
+    // never flashes up first.
+    final AsyncValue<CollectionsMonthwise> async = _fyId == null && yearsAsync.isLoading && !yearsAsync.hasValue
+        ? const AsyncLoading()
+        : ref.watch(collectionsMonthwiseProvider(_shownQuery));
+    final shownFy = _yearId ?? async.value?.financialYear.id;
 
     return PopScope(
       // Back first leaves a person picked on this screen (only while they

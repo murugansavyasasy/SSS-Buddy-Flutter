@@ -7,6 +7,7 @@ import '../../Values/Colors/app_colors.dart';
 import '../../auth/model/RevenueTrackerModel.dart';
 import '../../components/toolbar_layout.dart';
 import '../../core/network/DioClient.dart';
+import '../../auth/model/FinancialYearModel.dart';
 import '../../viewModel/financialyear_dd_viewmodel.dart';
 import '../../viewModel/revenue_tracker_viewmodel.dart';
 import '../collections/widget/collections_widgets.dart';
@@ -24,8 +25,13 @@ class RevenueTrackerView extends ConsumerStatefulWidget {
 }
 
 class _RevenueTrackerViewState extends ConsumerState<RevenueTrackerView> {
-  /// null = the financial year containing today.
+  /// Year picked in the dropdown; null = not picked (use the current one).
   int? _fyId;
+
+  /// The year to load: the picked one, else the financial year containing
+  /// today (from the year list, not the server's default). Null only when the
+  /// year list could not be loaded; the server then picks.
+  int? get _yearId => _fyId ?? currentFinancialYear(ref.read(financialyearProvider).value ?? const [])?.id;
 
   /// 0 = Full year, i + 1 = month i.
   int _page = 0;
@@ -80,9 +86,9 @@ class _RevenueTrackerViewState extends ConsumerState<RevenueTrackerView> {
   }
 
   Future<void> _refresh() async {
-    ref.invalidate(revenueTrackerProvider(_fyId));
+    ref.invalidate(revenueTrackerProvider(_yearId));
     try {
-      await ref.read(revenueTrackerProvider(_fyId).future);
+      await ref.read(revenueTrackerProvider(_yearId).future);
     } catch (_) {
       // The error state shows it.
     }
@@ -90,9 +96,14 @@ class _RevenueTrackerViewState extends ConsumerState<RevenueTrackerView> {
 
   @override
   Widget build(BuildContext context) {
-    final async = ref.watch(revenueTrackerProvider(_fyId));
-    final years = ref.watch(financialyearProvider).value ?? const [];
-    final shownFy = _fyId ?? async.value?.financialYear.id;
+    final yearsAsync = ref.watch(financialyearProvider);
+    final years = yearsAsync.value ?? const [];
+    // Wait for the year list before loading, so the server's default year
+    // never flashes up first.
+    final AsyncValue<RevenueTracker> async = _fyId == null && yearsAsync.isLoading && !yearsAsync.hasValue
+        ? const AsyncLoading()
+        : ref.watch(revenueTrackerProvider(_yearId));
+    final shownFy = _yearId ?? async.value?.financialYear.id;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
@@ -148,7 +159,7 @@ class _RevenueTrackerViewState extends ConsumerState<RevenueTrackerView> {
                 child: async.when(
                   skipLoadingOnRefresh: true,
                   loading: () => const Center(child: CircularProgressIndicator(color: colAccent)),
-                  error: (e, _) => _ErrorState(error: e, onRetry: () => ref.invalidate(revenueTrackerProvider(_fyId))),
+                  error: (e, _) => _ErrorState(error: e, onRetry: () => ref.invalidate(revenueTrackerProvider(_yearId))),
                   data: _content,
                 ),
               ),

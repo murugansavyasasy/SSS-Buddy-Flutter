@@ -56,3 +56,26 @@ class Paymentmodemodel {
     };
   }
 }
+/// The year to select by default: the one whose start–end dates contain
+/// today; else the one the backend marks active; else the year whose label
+/// starts with this financial year (Apr–Mar, e.g. "2026-2027"); else the first.
+/// Null only for an empty list.
+Financialyearmodel? currentFinancialYear(List<Financialyearmodel> years, {DateTime? now}) {
+  if (years.isEmpty) return null;
+  final today = now ?? DateTime.now();
+  final day = DateTime(today.year, today.month, today.day);
+  for (final y in years) {
+    final start = DateTime.tryParse(y.startDate), end = DateTime.tryParse(y.endDate);
+    if (start == null || end == null) continue;
+    final s = DateTime(start.year, start.month, start.day), e = DateTime(end.year, end.month, end.day);
+    if (!day.isBefore(s) && !day.isAfter(e)) return y;
+  }
+  for (final y in years) {
+    if (y.isActive) return y;
+  }
+  final startYear = today.month >= 4 ? today.year : today.year - 1;
+  for (final y in years) {
+    if (y.label.trim().startsWith('$startYear')) return y;
+  }
+  return years.first;
+}

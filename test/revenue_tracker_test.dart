@@ -70,6 +70,24 @@ Widget _app(Future<RevenueTracker> Function() load) => ProviderScope(
       child: const MaterialApp(home: RevenueTrackerView()),
     );
 
+/// Next year listed first and marked active (as the backend did), then the
+/// year containing today.
+class _YearsNextFirst extends FinancialyearDdViewmodel {
+  @override
+  Future<List<Financialyearmodel>> build() async {
+    final now = DateTime.now();
+    final y = now.month >= 4 ? now.year : now.year - 1;
+    Financialyearmodel fy(int id, int start, bool active) => Financialyearmodel(
+          id: id,
+          label: '$start-${start + 1}',
+          startDate: '$start-04-01',
+          endDate: '${start + 1}-03-31',
+          isActive: active,
+        );
+    return [fy(11, y + 1, true), fy(10, y, false)];
+  }
+}
+
 void main() {
   test('parses the revenue tracker; budgets and variances stay null when missing', () {
     final d = RevenueTracker.fromJson(_json());
@@ -148,7 +166,7 @@ void main() {
     expect(find.text('₹72,64,714'), findsOneWidget);
     expect(find.text('262 invoices'), findsOneWidget);
     expect(find.text('₹90,00,000'), findsOneWidget);
-    expect(find.text('27 receipts'), findsOneWidget);
+    expect(find.textContaining('receipts'), findsNothing);
     expect(find.text('₹72,83,291'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Budget history').first);
@@ -229,5 +247,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('No access'), findsOneWidget);
     expect(find.text('Retry'), findsNothing);
+  });
+
+  testWidgets('opens on the financial year containing today, not the server or list default', (tester) async {
+    final asked = <int?>[];
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        financialyearProvider.overrideWith(_YearsNextFirst.new),
+        revenueTrackerProvider.overrideWith((ref, fy) async {
+          asked.add(fy);
+          return RevenueTracker.fromJson(_json());
+        }),
+      ],
+      child: const MaterialApp(home: RevenueTrackerView()),
+    ));
+    await tester.pumpAndSettle();
+    expect(asked, [10]); // never null (server default) or 11 (next year)
   });
 }

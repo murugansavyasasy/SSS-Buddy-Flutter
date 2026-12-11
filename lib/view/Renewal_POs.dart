@@ -31,6 +31,13 @@ class RenewalPOsPage extends ConsumerWidget {
       },
     );
 
+    // The year list may already be loaded (listen above won't fire then):
+    // default to the current financial year on every visit.
+    final loadedYears = fyState.value;
+    if (loadedYears != null && vm.selectedFinancialYear.isEmpty) {
+      vm.setDefaultFinancialYearAndMonth(loadedYears);
+    }
+
     final months = vm.getMonthsForFinancialYear(vm.selectedFinancialYear);
     final renewalPOs = state.value?.renewalPOs ?? [];
     final isLoading = state is AsyncLoading;

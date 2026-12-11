@@ -91,7 +91,7 @@ class ColOverview extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '${inrFull(unassigned.total)} (${receiptsText(unassigned.receiptCount)}) from schools with no account manager.',
+                        '${inrFull(unassigned.total)} from schools with no account manager.',
                         style: const TextStyle(fontSize: 12.5, color: Color(0xFF92400E)),
                       ),
                     ),

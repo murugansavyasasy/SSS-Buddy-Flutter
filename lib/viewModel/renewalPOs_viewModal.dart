@@ -74,8 +74,10 @@ class RenewalPOsViewModel extends AsyncNotifier<RenewalPOsState> {
 
   void setDefaultFinancialYearAndMonth(List<Financialyearmodel> years) {
     if (years.isNotEmpty && selectedFinancialYear.isEmpty) {
-      selectedFinancialYearId = years.first.id.toString();
-      selectedFinancialYear = years.first.label;
+      // Default to the current financial year (the user can change it).
+      final current = currentFinancialYear(years)!;
+      selectedFinancialYearId = current.id.toString();
+      selectedFinancialYear = current.label;
 
       final now = DateTime.now();
 
