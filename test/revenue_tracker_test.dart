@@ -1,9 +1,13 @@
+import 'dart:convert';
+
+import 'package:archive/archive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sssbuddy/auth/model/FinancialYearModel.dart';
 import 'package:sssbuddy/auth/model/RevenueTrackerModel.dart';
 import 'package:sssbuddy/core/network/DioClient.dart';
+import 'package:sssbuddy/view/revenue_tracker/revenue_excel_exporter.dart';
 import 'package:sssbuddy/view/revenue_tracker/revenue_tracker_view.dart';
 import 'package:sssbuddy/viewModel/financialyear_dd_viewmodel.dart';
 import 'package:sssbuddy/viewModel/revenue_tracker_viewmodel.dart';
@@ -96,24 +100,58 @@ void main() {
     expect(formatVariance(-0.04), '0%');
   });
 
-  testWidgets('three separate sections; this month highlighted; budget info sheet', (tester) async {
-    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+  testWidgets('opens on the overview; month tiles open a month; budget info sheet', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 2400 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(_app(() async => RevenueTracker.fromJson(_json())));
     await tester.pumpAndSettle();
 
-    // Billing (default)
-    expect(find.text('Billed · 2026-2027'), findsOneWidget);
-    expect(find.text('₹3,70,52,844'), findsOneWidget);
-    expect(find.text('−15.6%'), findsOneWidget);
-    // Scrolled to this month on open.
-    expect(find.text('THIS MONTH'), findsOneWidget);
-    expect(find.text('−10.7%'), findsOneWidget);
-    expect(find.textContaining('Proforma ₹72.6L (262)'), findsOneWidget);
+    // Overview: year totals.
+    expect(find.text('Billed in 2026-2027'), findsOneWidget);
+    expect(find.text('₹3,70,52,844'), findsWidgets);
+    expect(find.text('−15.6%'), findsWidgets);
+    expect(find.text('+42.6%'), findsWidgets);
+    expect(find.text('₹1,08,81,928'), findsWidgets);
+    // Stock-style chart: opens on this month; touching moves the crosshair.
+    expect(find.text('Drag to explore'), findsOneWidget);
+    expect(find.text('Billing · Dec 2026'), findsOneWidget);
+    final chart = find.byWidgetPredicate((w) => w is CustomPaint && w.painter.runtimeType.toString() == '_RevLinePainter');
+    final box = tester.getRect(chart);
+    await tester.tapAt(Offset(box.left + 10, box.center.dy)); // left edge = April
+    await tester.pumpAndSettle();
+    expect(find.text('Billing · Apr 2026'), findsOneWidget);
+    expect(find.text('First month of the year'), findsOneWidget);
+    expect(find.text('High'), findsOneWidget);
+    expect(find.text('All months'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('Budget history'));
+    // Chart switches measure.
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Collection'));
+    await tester.pumpAndSettle();
+
+    // Every month, section by section; December has both variances.
+    expect(find.text('BILLING'), findsWidgets);
+    expect(find.text('PROFORMA'), findsWidgets);
+    expect(find.text('ACTIVE'), findsWidgets);
+    expect(find.text('TO BE COLLECTED'), findsWidgets);
+    await tester.scrollUntilVisible(find.text('₹80,35,776'), 300, scrollable: find.byType(Scrollable).last);
+    await tester.ensureVisible(find.text('₹80,35,776'));
+    await tester.pumpAndSettle();
+    expect(find.text('−10.7%'), findsOneWidget);
+    expect(find.text('−88.3%'), findsOneWidget);
+
+    // Open December.
+    await tester.tap(find.text('₹80,35,776'));
+    await tester.pumpAndSettle();
+    expect(find.text('December 2026'), findsOneWidget);
+    expect(find.text('₹72,64,714'), findsOneWidget);
+    expect(find.text('262 invoices'), findsOneWidget);
+    expect(find.text('₹90,00,000'), findsOneWidget);
+    expect(find.text('27 receipts'), findsOneWidget);
+    expect(find.text('₹72,83,291'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Budget history').first);
     await tester.pumpAndSettle();
     expect(find.text('Budget for Dec 2026'), findsOneWidget);
     expect(find.text('Changed 2 times.'), findsOneWidget);
@@ -121,20 +159,62 @@ void main() {
     await tester.tapAt(const Offset(10, 10));
     await tester.pumpAndSettle();
 
-    // Collection
-    await tester.tap(find.text('Collection'));
+    // Back to the overview from the strip.
+    await tester.tap(find.text('Overview'));
     await tester.pumpAndSettle();
-    expect(find.text('Collected · 2026-2027'), findsOneWidget);
-    expect(find.text('+42.6%'), findsOneWidget);
-    expect(find.text('27 receipts'), findsOneWidget);
+    expect(find.text('Billed in 2026-2027'), findsOneWidget);
+  });
 
-    // Pending: no budget, no variance.
-    await tester.tap(find.text('Pending'));
+  test('Excel: dashboard columns, one row per month, then Total', () {
+    final data = RevenueTracker.fromJson(_json());
+    final zip = ZipDecoder().decodeBytes(RevenueExcelExporter.buildWorkbook(data));
+    String part(String name) => utf8.decode(zip.findFile(name)!.content as List<int>);
+    final sheet = part('xl/worksheets/sheet1.xml');
+    part('xl/styles.xml');
+    part('[Content_Types].xml');
+
+    /// Text of a cell (inline string runs joined) or its number.
+    String cell(String ref) {
+      final m = RegExp('<c r="$ref"[^>]*?(?:/>|>(.*?)</c>)', dotAll: true).firstMatch(sheet);
+      final body = m?.group(1) ?? '';
+      final v = RegExp('<v>(.*?)</v>').firstMatch(body);
+      if (v != null) return v.group(1)!;
+      return RegExp('<t[^>]*>(.*?)</t>', dotAll: true).allMatches(body).map((t) => t.group(1)).join();
+    }
+
+    expect(RevenueExcelExporter.fileName(data), 'Revenue_Tracker_FY_2026-2027.xlsx');
+    expect(cell('A1'), 'Revenue Tracker · FY 2026-2027');
+    expect([cell('B4'), cell('G4'), cell('J4')], ['BILLING', 'COLLECTION', 'PENDING']);
+    expect(cell('C5'), 'ACTUAL incl. GST');
+    expect([cell('B5'), cell('C6'), cell('D6'), cell('E6'), cell('F5'), cell('G5'), cell('H5'), cell('I5'), cell('J5')], [
+      'BUDGET\nincl. GST', 'Proforma', 'Active', 'Total', 'VARIANCE',
+      'BUDGET\nincl. GST', 'ACTUAL', 'VARIANCE', 'TO BE COLLECTED',
+    ]);
+    expect(sheet, contains('<mergeCell ref="B4:F4"/>'));
+    expect(sheet, contains('<mergeCell ref="C5:E5"/>'));
+    expect(sheet, contains('state="frozen"'));
+    expect(sheet, contains('showGridLines="0"'));
+    // April (row 7): no billing budget.
+    expect(cell('A7'), 'Apr 2026');
+    expect(cell('B7'), '—');
+    // December (row 15).
+    expect(cell('A15'), 'Dec 2026');
+    expect(cell('B15'), '9000000');
+    expect(cell('C15'), '7264714');
+    expect(cell('E15'), '8035776');
+    expect(double.parse(cell('F15')), closeTo(-0.107, 1e-9));
+    expect(cell('J15'), '7283291');
+    // Total (row 19).
+    expect(cell('A19'), 'Total');
+    expect(cell('E19'), '37052844');
+    expect(double.parse(cell('I19')), closeTo(0.426, 1e-9));
+    expect(cell('J19'), '10881928');
+  });
+
+  testWidgets('Excel button floats over the screen once data is loaded', (tester) async {
+    await tester.pumpWidget(_app(() async => RevenueTracker.fromJson(_json())));
     await tester.pumpAndSettle();
-    expect(find.text('Pending to collect · 2026-2027'), findsOneWidget);
-    expect(find.text('₹1,08,81,928'), findsOneWidget);
-    expect(find.text('Variance'), findsNothing);
-    expect(find.text('Unpaid today on invoices raised in Dec 2026'), findsOneWidget);
+    expect(find.byTooltip('Download Excel'), findsOneWidget);
   });
 
   testWidgets('403 shows No access without Retry', (tester) async {
