@@ -1019,12 +1019,7 @@ class RevBreakdownCard extends StatelessWidget {
           rows: [
             [
               _Cell.budget(row.budgetCollection, onInfo: onBudgetInfo),
-              _Cell(
-                'Actual',
-                inrFull(row.actualCollection),
-                strong: true,
-                sub: isTotal ? null : receiptsText(row.receiptCount),
-              ),
+              _Cell('Actual', inrFull(row.actualCollection), strong: true),
               _Cell.variance(row.collectionVariancePct),
             ],
           ],

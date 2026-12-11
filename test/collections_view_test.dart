@@ -86,7 +86,8 @@ void main() {
     // Tap April's bar.
     await tester.tap(find.bySemanticsLabel(RegExp(r'^Apr 2026')));
     await tester.pumpAndSettle();
-    expect(find.text('31 receipts'), findsOneWidget);
+    // No receipt counts anywhere.
+    expect(find.textContaining('receipt'), findsNothing);
 
     await tester.scrollUntilVisible(find.textContaining('no account manager'), 200);
     expect(find.text('Top collectors this year'), findsOneWidget);
@@ -94,12 +95,13 @@ void main() {
 
     await tester.tap(find.text('Avinash Chavan'));
     await tester.pumpAndSettle();
-    expect(calls.last, (financialYearId: null, accountManagerId: 27));
+    // The current year from the year list (id 10), not the server's default.
+    expect(calls.last, (financialYearId: 10, accountManagerId: 27));
     expect(find.text('Top collectors this year'), findsNothing);
 
     await tester.tap(find.byTooltip('Show everyone'));
     await tester.pumpAndSettle();
-    expect(calls.last, (financialYearId: null, accountManagerId: null));
+    expect(calls.last, (financialYearId: 10, accountManagerId: null));
 
     await tester.tap(find.text('Leaderboard').first);
     await tester.pumpAndSettle();

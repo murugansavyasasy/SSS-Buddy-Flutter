@@ -485,19 +485,20 @@ class ColHeroCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            [receiptsText(data.totalReceipts), ?who].join(' · '),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white),
-          ),
+          if (who != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              who,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white),
+            ),
+          ],
           if (thisMonth != null || best != null) ...[
             const SizedBox(height: 14),
             Row(
               children: [
-                if (thisMonth != null)
-                  stat('This month', inrFull(thisMonth.amount), receiptsText(thisMonth.receiptCount)),
+                if (thisMonth != null) stat('This month', inrFull(thisMonth.amount), thisMonth.monthLabel),
                 if (thisMonth != null && best != null) const SizedBox(width: 10),
                 if (best != null) stat('Best month', inrFull(best.amount), best.monthLabel),
               ],
@@ -570,14 +571,15 @@ class ColMonthChart extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: colTint, borderRadius: BorderRadius.circular(20)),
-                    child: Text(
-                      data.isFuture(sel) ? 'Not started' : receiptsText(picked.receiptCount),
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: colAccent),
+                  if (data.isFuture(sel))
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(color: colTint, borderRadius: BorderRadius.circular(20)),
+                      child: const Text(
+                        'Not started',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: colAccent),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),

@@ -91,6 +91,7 @@ class _RecordCollectionState extends ConsumerState<RecordCollection> {
   String? selectedSchoolCusId;
   String? selectedFinancialYearName;
   String? selectedFinancialYearId;
+  bool _yearDefaulted = false;
 
   // Invoice
   String? _invoiceId;
@@ -912,7 +913,22 @@ class _RecordCollectionState extends ConsumerState<RecordCollection> {
           label: "Select Financial Year",
           onRetry: () => ref.read(financialyearProvider.notifier).refresh(),
         ),
-        data: (years) => SearchableDropdown<Financialyearmodel>(
+        data: (years) {
+          // Pre-select the current financial year once; the user can change it.
+          if (!_yearDefaulted && (selectedFinancialYearName ?? '').isEmpty) {
+            final current = currentFinancialYear(years);
+            if (current != null) {
+              _yearDefaulted = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted || (selectedFinancialYearName ?? '').isNotEmpty) return;
+                setState(() {
+                  selectedFinancialYearName = current.label;
+                  selectedFinancialYearId = current.id.toString();
+                });
+              });
+            }
+          }
+          return SearchableDropdown<Financialyearmodel>(
           label: "Select Financial Year",
           hint: "Choose a year",
           value: selectedFinancialYearName,
@@ -924,7 +940,8 @@ class _RecordCollectionState extends ConsumerState<RecordCollection> {
             final selectedYear = years.firstWhere((e) => e.label == value);
             _onFinancialYearChanged(selectedYear.label, selectedYear.id.toString());
           },
-        ),
+        );
+        },
       );
 
   Widget _paymentModes(AsyncValue<List<dynamic>> paymentModeAsync) => paymentModeAsync.when(

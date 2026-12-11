@@ -126,7 +126,22 @@ void main() {
       await tester.tap(find.text(p.label));
       await tester.pumpAndSettle();
     }
+    // My rank is a floating pill; tapping it expands the details.
+    expect(find.textContaining("You're leading"), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('my-rank-pill')));
+    await tester.pumpAndSettle();
     expect(find.textContaining("You're leading"), findsOneWidget); // Year
+    expect(find.text('Share of total'), findsOneWidget);
+    expect(find.text('See my month by month'), findsOneWidget);
+    // Collapse again.
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(find.text('Share of total'), findsNothing);
+    // Ranks 1, 2 and 3 are in the list too (not only on the podium).
+    expect(find.text('Rankings'), findsOneWidget);
+    for (final n in ['1', '2', '3']) {
+      expect(find.text(n), findsWidgets);
+    }
 
     // Tap Avinash on the podium → Overview narrowed to him.
     await tester.tap(find.bySemanticsLabel(RegExp(r'Avinash Chavan')).first);
@@ -169,7 +184,9 @@ void main() {
     expect(find.text('Nothing collected yet in Jan 2027'), findsOneWidget);
     expect(find.byIcon(Icons.workspace_premium_rounded), findsNothing); // no gold crown
     expect(find.text('People'), findsOneWidget);
-    expect(find.text('Nothing collected yet in this period'), findsOneWidget); // my bar
+    await tester.tap(find.byKey(const ValueKey('my-rank-pill')));
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing collected yet in this period'), findsOneWidget); // my details
     expect(find.text('#1'), findsNothing);
   });
 
@@ -199,7 +216,8 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel(RegExp(r'Avinash Chavan')).first);
     await tester.pumpAndSettle();
-    expect(find.text('Avinash Chavan'), findsOneWidget); // person chip
+    expect(find.text('Avinash Chavan'), findsWidgets); // person chip + overview card
+    expect(find.textContaining('receipt'), findsNothing);
     expect(find.textContaining('Your rank'), findsNothing);
 
     // Leaving the person without the ✕ while on the Leaderboard tab must

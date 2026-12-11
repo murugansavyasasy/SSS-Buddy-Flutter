@@ -75,7 +75,6 @@ class _ColLeaderboardState extends State<ColLeaderboard> {
     final showMe = meIndex >= 0 && !searching && !keyboardOpen;
     final podiumCount = list.where((r) => !r.isUnranked).take(3).length;
     final top = list.take(podiumCount).toList();
-    final rest = list.skip(podiumCount).toList();
     final range = lbRangeLabel(data, period);
     final topAmount = list.isEmpty ? 0.0 : list.first.entry.amount;
 
@@ -162,8 +161,11 @@ class _ColLeaderboardState extends State<ColLeaderboard> {
             children: [
               const Icon(Icons.person_search_rounded, size: 40, color: colMuted),
               const SizedBox(height: 8),
-              Text('No one matches "${_query.trim()}"',
-                  textAlign: TextAlign.center, style: const TextStyle(color: colMuted, fontSize: 14)),
+              Text(
+                'No one matches "${_query.trim()}"',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: colMuted, fontSize: 14),
+              ),
             ],
           ),
         ),
@@ -180,8 +182,7 @@ class _ColLeaderboardState extends State<ColLeaderboard> {
       children: [
         ListView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: EdgeInsets.fromLTRB(
-              side, 4, side, (showMe ? 110.0 : 24.0) + MediaQuery.paddingOf(context).bottom),
+          padding: EdgeInsets.fromLTRB(side, 4, side, (showMe ? 96.0 : 24.0) + MediaQuery.paddingOf(context).bottom),
           children: [
             header,
             if (searching)
@@ -199,7 +200,9 @@ class _ColLeaderboardState extends State<ColLeaderboard> {
               )
             else ...[
               if (top.isNotEmpty)
-                ColCentered(child: _Podium(top: top, onOpen: (r) => onOpen(r.entry.member)))
+                ColCentered(
+                  child: _Podium(top: top, onOpen: (r) => onOpen(r.entry.member)),
+                )
               else
                 ColCentered(
                   child: ColCard(
@@ -214,21 +217,24 @@ class _ColLeaderboardState extends State<ColLeaderboard> {
                           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: colInk),
                         ),
                         const SizedBox(height: 2),
-                        const Text('Rankings start with the first receipt.',
-                            textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5, color: colMuted)),
+                        const Text(
+                          'Rankings start with the first receipt.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 12.5, color: colMuted),
+                        ),
                       ],
                     ),
                   ),
                 ),
               const SizedBox(height: 20),
-              if (rest.isNotEmpty)
-                ColCentered(
-                  child: ColSectionTitle(
-                    top.isEmpty ? 'People' : 'Rankings',
-                    trailing: Text(peopleText(list.length), style: const TextStyle(fontSize: 12.5, color: colMuted)),
-                  ),
+              ColCentered(
+                child: ColSectionTitle(
+                  top.isEmpty ? 'People' : 'Rankings',
+                  trailing: Text(peopleText(list.length), style: const TextStyle(fontSize: 12.5, color: colMuted)),
                 ),
-              for (final r in rest)
+              ),
+              // Everyone, 1, 2 and 3 included (the podium above is the highlight).
+              for (final r in list)
                 ColCentered(
                   child: Padding(
                     padding: const EdgeInsets.only(bottom: 10),
@@ -239,7 +245,18 @@ class _ColLeaderboardState extends State<ColLeaderboard> {
           ],
         ),
         if (showMe)
-          Positioned(left: 0, right: 0, bottom: 0, child: _MyRankBar(list: list, meIndex: meIndex)),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: _MyRankFab(
+              key: ValueKey('my-rank-$period'),
+              list: list,
+              meIndex: meIndex,
+              range: range,
+              onOpen: () => onOpen(list[meIndex].entry.member),
+            ),
+          ),
       ],
     );
   }
@@ -275,9 +292,15 @@ class _Podium extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Expanded(child: _Step(item: at(1), height: 64, onOpen: onOpen)),
-                Expanded(child: _Step(item: at(0), height: 92, first: true, onOpen: onOpen)),
-                Expanded(child: _Step(item: at(2), height: 54, onOpen: onOpen)),
+                Expanded(
+                  child: _Step(item: at(1), height: 64, onOpen: onOpen),
+                ),
+                Expanded(
+                  child: _Step(item: at(0), height: 92, first: true, onOpen: onOpen),
+                ),
+                Expanded(
+                  child: _Step(item: at(2), height: 54, onOpen: onOpen),
+                ),
               ],
             ),
           ),
@@ -287,10 +310,13 @@ class _Podium extends StatelessWidget {
   }
 
   Widget _bubble(double size, Color c, double a) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: c.withValues(alpha: a)),
-      );
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: c.withValues(alpha: a),
+    ),
+  );
 }
 
 class _Step extends StatelessWidget {
@@ -342,11 +368,17 @@ class _Step extends StatelessWidget {
               const SizedBox(height: 4),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(color: medal.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(20)),
+                decoration: BoxDecoration(
+                  color: medal.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(20),
+                ),
                 child: Text(
                   inrShort(e.amount),
                   style: TextStyle(
-                      color: Color.lerp(medal, Colors.black, 0.35), fontWeight: FontWeight.w800, fontSize: 12.5),
+                    color: Color.lerp(medal, Colors.black, 0.35),
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12.5,
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
@@ -387,7 +419,7 @@ class _Step extends StatelessWidget {
   }
 }
 
-/// One person below the podium.
+/// One person in the rankings list.
 class _RankRow extends StatelessWidget {
   final RankedEntry item;
   final double top;
@@ -399,7 +431,7 @@ class _RankRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = item.entry;
     final share = top <= 0 ? 0.0 : (e.amount / top).clamp(0.0, 1.0).toDouble();
-    final sub = [if (e.member.role.isNotEmpty) e.member.role, receiptsText(e.receipts)].join(' · ');
+    final sub = e.member.role; // role only; no receipt count
     return Material(
       color: e.isMe ? colTint : Colors.white,
       borderRadius: BorderRadius.circular(18),
@@ -419,9 +451,16 @@ class _RankRow extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(item.isUnranked ? '–' : '${item.rank}',
-                        style: TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w800, color: e.isMe ? colAccent : colInk)),
+                    if (!item.isUnranked && item.rank <= 3)
+                      Icon(Icons.emoji_events_rounded, size: 15, color: medalFor(item.rank)),
+                    Text(
+                      item.isUnranked ? '–' : '${item.rank}',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: !item.isUnranked && item.rank <= 3 ? medalFor(item.rank) : (e.isMe ? colAccent : colInk),
+                      ),
+                    ),
                     RankChange(change: item.rankChange),
                   ],
                 ),
@@ -433,15 +472,21 @@ class _RankRow extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(e.isMe ? '${e.member.name} (you)' : e.member.name,
+                    Text(
+                      e.isMe ? '${e.member.name} (you)' : e.member.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: colInk),
+                    ),
+                    if (sub.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        sub,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: colInk)),
-                    const SizedBox(height: 2),
-                    Text(sub,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11.5, color: colMuted)),
+                        style: const TextStyle(fontSize: 11.5, color: colMuted),
+                      ),
+                    ],
                     const SizedBox(height: 8),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(6),
@@ -456,7 +501,10 @@ class _RankRow extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Text(inrShort(e.amount), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colInk)),
+              Text(
+                inrShort(e.amount),
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: colInk),
+              ),
             ],
           ),
         ),
@@ -465,78 +513,303 @@ class _RankRow extends StatelessWidget {
   }
 }
 
-/// Pinned at the bottom: my rank and the gap to the person above me.
-class _MyRankBar extends StatelessWidget {
+/// Floating "my rank" pill at the bottom; tap to expand my details.
+class _MyRankFab extends StatefulWidget {
   final List<RankedEntry> list;
   final int meIndex;
+  final String range;
+  final VoidCallback onOpen;
 
-  const _MyRankBar({required this.list, required this.meIndex});
+  const _MyRankFab({super.key, required this.list, required this.meIndex, required this.range, required this.onOpen});
+
+  @override
+  State<_MyRankFab> createState() => _MyRankFabState();
+}
+
+class _MyRankFabState extends State<_MyRankFab> {
+  bool _open = false;
+
+  void _toggle() => setState(() => _open = !_open);
 
   @override
   Widget build(BuildContext context) {
-    final me = list[meIndex];
-    final ahead = me.isUnranked ? null : list.take(meIndex).where((r) => r.rank < me.rank).lastOrNull;
-    final String message;
-    if (me.entry.amount <= 0) {
-      message = 'Nothing collected yet in this period';
-    } else if (me.rank == 1) {
-      message = "You're leading — keep it up! 🏆";
-    } else if (ahead != null) {
-      message = '${inrShort(ahead.entry.amount - me.entry.amount)} behind #${ahead.rank} '
-          '${shortName(ahead.entry.member.name)}';
-    } else {
-      message = '';
-    }
+    final list = widget.list;
+    final me = list[widget.meIndex];
+    final rankText = me.isUnranked ? '–' : '#${me.rank}';
     final side = sidePadding(context);
-    return SafeArea(
-      top: false,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: colMaxWidth + side * 2),
-          child: Container(
-            margin: EdgeInsets.fromLTRB(side, 0, side, 12),
-            padding: const EdgeInsets.fromLTRB(12, 12, 16, 12),
+    final reduce = colReduceMotion(context);
+
+    final pill = Semantics(
+      button: true,
+      label: 'Your rank ${me.isUnranked ? 'none' : me.rank}, ${inrFull(me.entry.amount)}. Tap for details.',
+      excludeSemantics: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: const ValueKey('my-rank-pill'),
+          borderRadius: BorderRadius.circular(30),
+          onTap: _toggle,
+          child: Ink(
             decoration: BoxDecoration(
               gradient: colHeroGradient,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(30),
               boxShadow: colHeroGlow,
             ),
+            padding: const EdgeInsets.fromLTRB(8, 8, 14, 8),
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(me.isUnranked ? '–' : '#${me.rank}',
-                      style: const TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.18), shape: BoxShape.circle),
+                  child: const Icon(Icons.emoji_events_rounded, size: 20, color: colGold),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Your rank · ${peopleText(list.length)}',
-                          style: TextStyle(color: Colors.white.withValues(alpha: 0.75), fontSize: 11.5)),
-                      const SizedBox(height: 2),
-                      Text(message,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w600)),
-                    ],
-                  ),
+                const SizedBox(width: 10),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Your rank', style: TextStyle(fontSize: 10.5, color: Colors.white.withValues(alpha: 0.8))),
+                    Text(
+                      '$rankText · ${inrShort(me.entry.amount)}',
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                Text(inrShort(me.entry.amount),
-                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
+                const SizedBox(width: 6),
+                const Icon(Icons.keyboard_arrow_up_rounded, color: Colors.white),
               ],
             ),
           ),
         ),
+      ),
+    );
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(side, 0, side, 14),
+        child: Align(
+          alignment: Alignment.bottomRight,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: colMaxWidth),
+            child: AnimatedSwitcher(
+              duration: reduce ? Duration.zero : const Duration(milliseconds: 260),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, a) => FadeTransition(
+                opacity: a,
+                child: ScaleTransition(
+                  scale: Tween(begin: 0.92, end: 1.0).animate(a),
+                  alignment: Alignment.bottomRight,
+                  child: child,
+                ),
+              ),
+              child: _open
+                  ? _MyRankDetails(
+                      key: const ValueKey('my-rank-details'),
+                      list: list,
+                      meIndex: widget.meIndex,
+                      range: widget.range,
+                      onClose: _toggle,
+                      onOpen: widget.onOpen,
+                    )
+                  : KeyedSubtree(key: const ValueKey('my-rank-closed'), child: pill),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The expanded card: my amount, rank, share and the gaps around me.
+class _MyRankDetails extends StatelessWidget {
+  final List<RankedEntry> list;
+  final int meIndex;
+  final String range;
+  final VoidCallback onClose;
+  final VoidCallback onOpen;
+
+  const _MyRankDetails({
+    super.key,
+    required this.list,
+    required this.meIndex,
+    required this.range,
+    required this.onClose,
+    required this.onOpen,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final me = list[meIndex];
+    final amount = me.entry.amount;
+    final ranked = list.where((r) => !r.isUnranked).toList();
+    final total = list.fold<double>(0, (t, r) => t + r.entry.amount);
+    final share = total <= 0 ? 0.0 : amount / total * 100;
+    final ahead = me.isUnranked
+        ? (ranked.isEmpty ? null : ranked.last)
+        : list.take(meIndex).where((r) => r.rank < me.rank).lastOrNull;
+    final behind = me.isUnranked
+        ? null
+        : list.skip(meIndex + 1).where((r) => !r.isUnranked && r.rank > me.rank).firstOrNull;
+    final leader = ranked.isEmpty ? null : ranked.first;
+    final soft = Colors.white.withValues(alpha: 0.78);
+
+    final String headline;
+    if (amount <= 0) {
+      headline = 'Nothing collected yet in this period';
+    } else if (me.rank == 1) {
+      headline = "You're leading — keep it up! 🏆";
+    } else if (ahead != null) {
+      headline =
+          '${inrShort(ahead.entry.amount - amount)} more to pass #${ahead.rank} ${shortName(ahead.entry.member.name)}';
+    } else {
+      headline = '';
+    }
+
+    Widget stat(String label, String value, {String? sub}) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: soft),
+            ),
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+              ),
+            ),
+            if (sub != null)
+              Text(
+                sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 10.5, color: soft),
+              ),
+          ],
+        ),
+      ),
+    );
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(14, 10, 8, 14),
+      decoration: BoxDecoration(
+        gradient: colHeroGradient,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: colHeroGlow,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              MemberAvatar(name: me.entry.member.name, size: 38, highlight: true),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      me.isUnranked
+                          ? 'Your rank · not ranked yet'
+                          : 'Your rank · #${me.rank} of ${peopleText(list.length)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white),
+                    ),
+                    if (range.isNotEmpty) Text(range, maxLines: 1, style: TextStyle(fontSize: 11.5, color: soft)),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Close',
+                onPressed: onClose,
+                icon: const Icon(Icons.keyboard_arrow_down_rounded, color: Colors.white),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Collected', style: TextStyle(fontSize: 11.5, color: soft)),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    inrFull(amount),
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontSize: 26,
+                      height: 1.15,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+                if (headline.isNotEmpty)
+                  Text(
+                    headline,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: colGold),
+                  ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    stat('Share of total', '${share.toStringAsFixed(share >= 10 ? 0 : 1)}%'),
+                    const SizedBox(width: 8),
+                    stat(
+                      'Gap to #1',
+                      leader == null || me.rank == 1 && !me.isUnranked ? '—' : inrShort(leader.entry.amount - amount),
+                      sub: leader == null ? null : shortName(leader.entry.member.name),
+                    ),
+                    const SizedBox(width: 8),
+                    stat(
+                      'Lead over next',
+                      behind == null ? '—' : inrShort(amount - behind.entry.amount),
+                      sub: behind == null ? null : '#${behind.rank} ${shortName(behind.entry.member.name)}',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: onOpen,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: colAccentDeep,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    icon: const Icon(Icons.insights_rounded, size: 18),
+                    label: const Text('See my month by month', style: TextStyle(fontWeight: FontWeight.w700)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
