@@ -148,7 +148,6 @@ class MonthCollectionCard extends StatelessWidget {
                       ),
                       const SizedBox(height: 2),
                       fact(Icons.receipt_long_rounded, 'Billed: ${_full(data.billing)}'),
-                      fact(Icons.groups_rounded, data.isCompanyWide ? 'Whole company' : 'Your schools and your team'),
                     ],
                   ),
                 ),

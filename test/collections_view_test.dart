@@ -74,6 +74,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Collected in 2026-2027'), findsOneWidget);
+    // No scope label ("Whole company" / "You and your team").
+    expect(find.textContaining('Whole company'), findsNothing);
+    expect(find.textContaining('You and your team'), findsNothing);
     expect(find.text('₹56,34,529'), findsOneWidget);
     expect(find.text('This month'), findsOneWidget);
     expect(find.text('Best month'), findsOneWidget);

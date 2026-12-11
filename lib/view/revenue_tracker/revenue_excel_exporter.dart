@@ -112,7 +112,7 @@ class RevenueExcelExporter {
     text(
       0,
       1,
-      'Company-wide · budget vs actual, month by month · amounts in ₹ incl. GST',
+      'Budget vs actual, month by month · amounts in ₹ incl. GST',
       st.xf(color: _muted, size: 10),
     );
     heights[0] = 24;

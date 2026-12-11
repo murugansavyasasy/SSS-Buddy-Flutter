@@ -47,17 +47,19 @@ void main() {
     expect(find.text('₹7.2L'), findsOneWidget);
     expect(find.text('₹7,23,899'), findsOneWidget);
     expect(find.text('Billed: ₹80,35,776'), findsOneWidget);
-    expect(find.text('Your schools and your team'), findsOneWidget);
+    // No scope label at all.
+    expect(find.text('Your schools and your team'), findsNothing);
+    expect(find.text('Whole company'), findsNothing);
 
     await tester.tap(find.byTooltip('What do these mean?'));
     await tester.pumpAndSettle();
     expect(find.textContaining('invoices raised this month'), findsOneWidget);
   });
 
-  testWidgets('company-wide scope', (tester) async {
+  testWidgets('company-wide scope: no "Whole company" label', (tester) async {
     await tester.pumpWidget(_home(() async => const MonthCollection(scope: 'all', billing: 5000)));
     await tester.pumpAndSettle();
-    expect(find.text('Whole company'), findsOneWidget);
+    expect(find.text('Whole company'), findsNothing);
     expect(find.text('No payments received yet'), findsOneWidget);
   });
 

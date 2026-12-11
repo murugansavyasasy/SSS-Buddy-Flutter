@@ -184,6 +184,7 @@ void main() {
 
     expect(RevenueExcelExporter.fileName(data), 'Revenue_Tracker_FY_2026-2027.xlsx');
     expect(cell('A1'), 'Revenue Tracker · FY 2026-2027');
+    expect(sheet, isNot(contains('Company-wide')));
     expect([cell('B4'), cell('G4'), cell('J4')], ['BILLING', 'COLLECTION', 'PENDING']);
     expect(cell('C5'), 'ACTUAL incl. GST');
     expect([cell('B5'), cell('C6'), cell('D6'), cell('E6'), cell('F5'), cell('G5'), cell('H5'), cell('I5'), cell('J5')], [
@@ -204,6 +205,12 @@ void main() {
     expect(cell('E15'), '8035776');
     expect(double.parse(cell('F15')), closeTo(-0.107, 1e-9));
     expect(cell('J15'), '7283291');
+    // Every month of the year is in the file (Apr → Mar), whichever month
+    // is open in the app: the export takes the whole year's data.
+    expect([for (var r = 7; r <= 18; r++) cell('A$r')], [
+      'Apr 2026', 'May 2026', 'Jun 2026', 'Jul 2026', 'Aug 2026', 'Sep 2026',
+      'Oct 2026', 'Nov 2026', 'Dec 2026', 'Jan 2027', 'Feb 2027', 'Mar 2027',
+    ]);
     // Total (row 19).
     expect(cell('A19'), 'Total');
     expect(cell('E19'), '37052844');

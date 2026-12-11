@@ -399,7 +399,8 @@ class ColHeroCard extends StatelessWidget {
     for (final m in data.months) {
       if (m.amount > 0 && (best == null || m.amount > best.amount)) best = m;
     }
-    final who = personName ?? (data.isCompanyWide ? 'Whole company' : 'You and your team');
+    // No scope label ("Whole company" etc.); only a person's name when narrowed.
+    final who = personName;
 
     Widget stat(String label, String value, String sub) => Expanded(
       child: Container(
@@ -486,7 +487,7 @@ class ColHeroCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${receiptsText(data.totalReceipts)} · $who',
+            [receiptsText(data.totalReceipts), ?who].join(' · '),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.white),
