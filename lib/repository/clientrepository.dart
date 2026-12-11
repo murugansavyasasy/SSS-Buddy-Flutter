@@ -53,7 +53,7 @@ class ClientRepository {
   Future<Versioncheck> getVersionCheckDetails() async {
     final response = await client.get(
       AppEndpoint.versioncheckendpoint,
-      query: {"VersionID": "71"},
+      query: {"VersionID": "72"},
     );
     return Versioncheck.fromJson(response.data);
   }
