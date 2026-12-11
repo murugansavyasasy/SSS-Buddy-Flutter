@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 
 import '../../Values/Colors/app_colors.dart';
 import '../../auth/model/RevenueTrackerModel.dart';
-import '../../components/master_detail.dart';
 import '../../components/toolbar_layout.dart';
 import '../../core/network/DioClient.dart';
 import '../../viewModel/financialyear_dd_viewmodel.dart';
 import '../../viewModel/revenue_tracker_viewmodel.dart';
 import '../collections/widget/collections_widgets.dart';
+import 'revenue_excel_exporter.dart';
 import 'widget/revenue_widgets.dart';
 
-/// Company-wide Revenue Tracker: Billing, Collection and Pending as three
-/// separate tabs (never compared with each other), each with the year's
-/// total, a month-by-month chart and one card per month.
+/// Company-wide Revenue Tracker: pick Overview (the full year) or a month from the strip
+/// across the top (or swipe), then Billing, Collection and Pending as three
+/// separate cards (never compared with each other).
 class RevenueTrackerView extends ConsumerStatefulWidget {
   const RevenueTrackerView({super.key});
 
@@ -25,42 +26,57 @@ class RevenueTrackerView extends ConsumerStatefulWidget {
 class _RevenueTrackerViewState extends ConsumerState<RevenueTrackerView> {
   /// null = the financial year containing today.
   int? _fyId;
-  RevenueSection _section = RevenueSection.billing;
-  final _scroll = ScrollController();
-  final _monthKeys = <int, GlobalKey>{};
 
-  /// Financial year already scrolled to its current month.
-  Object? _scrolledFor;
+  /// 0 = Full year, i + 1 = month i.
+  int _page = 0;
+  PageController? _pages;
 
-  GlobalKey _keyFor(int i) => _monthKeys.putIfAbsent(i, GlobalKey.new);
+  /// Financial year the pages were set up for.
+  Object? _pagesFor;
 
   @override
   void dispose() {
-    _scroll.dispose();
+    _pages?.dispose();
     super.dispose();
   }
 
-  void _jumpTo(int i) {
-    final ctx = _monthKeys[i]?.currentContext;
-    if (ctx == null) return;
-    Scrollable.ensureVisible(
-      ctx,
-      alignment: 0.05,
-      duration: colReduceMotion(context) ? Duration.zero : const Duration(milliseconds: 380),
-      curve: Curves.easeOutCubic,
-    );
+  /// Once per year shown: open on the Overview.
+  void _setUpPages(RevenueTracker data) {
+    final id = data.financialYear.id;
+    if (_pagesFor == id && _pages != null) return;
+    _pagesFor = id;
+    final old = _pages;
+    if (old != null) WidgetsBinding.instance.addPostFrameCallback((_) => old.dispose());
+    _page = 0;
+    _pages = PageController(initialPage: _page);
   }
 
-  /// Once per year shown: bring this month's card into view.
-  void _scrollToCurrentOnce(RevenueTracker data) {
-    final id = data.financialYear.id;
-    if (_scrolledFor == id) return;
-    _scrolledFor = id;
-    final ci = data.currentIndex;
-    if (ci < 3) return; // already near the top
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _jumpTo(ci);
-    });
+  void _select(int page) {
+    setState(() => _page = page);
+    final pc = _pages;
+    if (pc == null || !pc.hasClients) return;
+    if (colReduceMotion(context) || (page - (pc.page ?? 0)).abs() > 2) {
+      pc.jumpToPage(page);
+    } else {
+      pc.animateToPage(page, duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+    }
+  }
+
+  bool _exporting = false;
+
+  Future<void> _download(RevenueTracker data, BuildContext buttonContext) async {
+    if (_exporting) return;
+    final box = buttonContext.findRenderObject() as RenderBox?;
+    final origin = box == null ? null : box.localToGlobal(Offset.zero) & box.size;
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _exporting = true);
+    try {
+      await RevenueExcelExporter.exportAndShare(data, shareOrigin: origin);
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text("Couldn't create the Excel file: $e")));
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
   }
 
   Future<void> _refresh() async {
@@ -87,6 +103,26 @@ class _RevenueTrackerViewState extends ConsumerState<RevenueTrackerView> {
       ),
       child: Scaffold(
         backgroundColor: AppColors.primary,
+        floatingActionButton: switch (async.value) {
+          final data? when data.rows.isNotEmpty => Builder(
+            builder: (buttonContext) => FloatingActionButton.extended(
+              heroTag: 'revenue-excel',
+              tooltip: 'Download Excel',
+              backgroundColor: const Color(0xFF15803D),
+              foregroundColor: Colors.white,
+              onPressed: _exporting ? null : () => _download(data, buttonContext),
+              icon: _exporting
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white),
+                    )
+                  : const Icon(Icons.download_rounded),
+              label: const Text('Excel', style: TextStyle(fontWeight: FontWeight.w700)),
+            ),
+          ),
+          _ => null,
+        },
         body: Column(
           children: [
             ToolbarLayout(
@@ -98,7 +134,7 @@ class _RevenueTrackerViewState extends ConsumerState<RevenueTrackerView> {
               selectedFinancialYearId: shownFy?.toString(),
               onFinancialYearChanged: (id, _) => setState(() {
                 _fyId = int.tryParse(id);
-                _scrolledFor = null;
+                _pagesFor = null;
               }),
             ),
             Expanded(
@@ -109,29 +145,11 @@ class _RevenueTrackerViewState extends ConsumerState<RevenueTrackerView> {
                   borderRadius: BorderRadius.only(topLeft: Radius.circular(25), topRight: Radius.circular(25)),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                          pageSide(context, maxWidth: colMaxWidth), 16, pageSide(context, maxWidth: colMaxWidth), 12),
-                      child: ColCentered(
-                        child: ColSegmented(
-                          labels: [for (final s in RevenueSection.values) s.label],
-                          icons: [for (final s in RevenueSection.values) revSectionIcon(s)],
-                          selected: _section.index,
-                          onChanged: (i) => setState(() => _section = RevenueSection.values[i]),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: async.when(
-                        skipLoadingOnRefresh: true,
-                        loading: () => const Center(child: CircularProgressIndicator(color: colAccent)),
-                        error: (e, _) => _ErrorState(error: e, onRetry: () => ref.invalidate(revenueTrackerProvider(_fyId))),
-                        data: _content,
-                      ),
-                    ),
-                  ],
+                child: async.when(
+                  skipLoadingOnRefresh: true,
+                  loading: () => const Center(child: CircularProgressIndicator(color: colAccent)),
+                  error: (e, _) => _ErrorState(error: e, onRetry: () => ref.invalidate(revenueTrackerProvider(_fyId))),
+                  data: _content,
                 ),
               ),
             ),
@@ -142,51 +160,39 @@ class _RevenueTrackerViewState extends ConsumerState<RevenueTrackerView> {
   }
 
   Widget _content(RevenueTracker data) {
-    _scrollToCurrentOnce(data);
-    final side = pageSide(context, maxWidth: colMaxWidth);
+    if (data.rows.isEmpty) {
+      return const Center(
+        child: Text('No months in this year yet', style: TextStyle(color: colMuted)),
+      );
+    }
+    _setUpPages(data);
+    final rows = data.rows;
     final ci = data.currentIndex;
-    final maxPending = data.rows.fold<double>(0, (m, r) => r.pendingToCollect > m ? r.pendingToCollect : m);
-    return RefreshIndicator(
-      color: colAccent,
-      onRefresh: _refresh,
-      child: SingleChildScrollView(
-        controller: _scroll,
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(side, 4, side, 24 + MediaQuery.paddingOf(context).bottom),
-        child: ColCentered(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                child: RevSummaryCard(key: ValueKey(_section), data: data, section: _section),
-              ),
-              const SizedBox(height: 16),
-              if (data.rows.isNotEmpty) ...[
-                RevMonthChart(data: data, section: _section, onTapMonth: _jumpTo),
-                const SizedBox(height: 20),
-                const ColSectionTitle('Months'),
-                for (var i = 0; i < data.rows.length; i++)
-                  Padding(
-                    key: _keyFor(i),
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: RevMonthCard(
-                      row: data.rows[i],
-                      section: _section,
-                      current: i == ci,
-                      future: data.isFuture(i),
-                      maxPending: maxPending,
-                    ),
+    return Column(
+      children: [
+        const SizedBox(height: 14),
+        RevMonthStrip(data: data, selected: _page.clamp(0, rows.length), onSelect: _select),
+        const SizedBox(height: 10),
+        Expanded(
+          child: PageView.builder(
+            key: ValueKey(data.financialYear.id),
+            controller: _pages,
+            itemCount: rows.length + 1,
+            onPageChanged: (p) => setState(() => _page = p),
+            itemBuilder: (_, p) => p == 0
+                ? RevOverview(data: data, onOpenMonth: (i) => _select(i + 1), onRefresh: _refresh)
+                : RevPeriodView(
+                    row: rows[p - 1],
+                    title: rows[p - 1].month == null
+                        ? rows[p - 1].monthLabel
+                        : DateFormat('MMMM yyyy').format(rows[p - 1].month!),
+                    current: p - 1 == ci,
+                    future: data.isFuture(p - 1),
+                    onRefresh: _refresh,
                   ),
-              ] else
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Text('No months in this year yet', textAlign: TextAlign.center, style: TextStyle(color: colMuted)),
-                ),
-            ],
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -208,8 +214,10 @@ class _ErrorState extends StatelessWidget {
           children: [
             Icon(forbidden ? Icons.lock_outline_rounded : Icons.cloud_off_rounded, size: 42, color: colMuted),
             const SizedBox(height: 10),
-            Text(forbidden ? 'No access' : "Couldn't load",
-                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: colInk)),
+            Text(
+              forbidden ? 'No access' : "Couldn't load",
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: colInk),
+            ),
             const SizedBox(height: 4),
             Text(
               forbidden ? "Your role can't see the Revenue Tracker. Ask your admin to enable it." : '$error',
