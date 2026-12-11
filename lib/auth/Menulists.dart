@@ -6,7 +6,6 @@ import 'package:sssbuddy/auth/model/Menuitem.dart';
 const Set<int> _hiddenMenuIds = {
   20, // Chat
   21, // Follow-ups
-  22, // Leaderboard
   19, // Root Tracker
 };
 
