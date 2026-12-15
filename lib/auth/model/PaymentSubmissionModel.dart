@@ -220,6 +220,9 @@ class PsProforma {
   /// The most a new submission can be.
   final double claimable;
 
+  /// "proforma", or "active" for a tax invoice.
+  final String invoiceStatus;
+
   const PsProforma({
     required this.id,
     required this.invoiceNumber,
@@ -231,6 +234,7 @@ class PsProforma {
     this.pendingAmount = 0,
     this.submittedPending = 0,
     this.claimable = 0,
+    this.invoiceStatus = '',
   });
 
   factory PsProforma.fromJson(Map<String, dynamic> j) => PsProforma(
@@ -244,7 +248,10 @@ class PsProforma {
         pendingAmount: _amount(j, ['pendingAmount']),
         submittedPending: _amount(j, ['submittedPending']),
         claimable: _amount(j, ['claimable']),
+        invoiceStatus: _str(j, ['invoiceStatus', 'status']),
       );
+
+  bool get isTaxInvoice => invoiceStatus.toLowerCase() == 'active';
 
   /// "Jun–Aug 2026" (or "Nov 2026–Jan 2027" across years).
   String get period {
@@ -255,6 +262,49 @@ class PsProforma {
     }
     return '${DateFormat('MMM yyyy').format(s)}–${DateFormat('MMM yyyy').format(e)}';
   }
+}
+
+/// One invoice a submission pays: a proforma, or an already active tax
+/// invoice, with the TDS the school deducted on it.
+class PsSubmittedInvoice {
+  final int invoiceId;
+  final String invoiceNumber;
+
+  /// "proforma" or "active" (tax invoice).
+  final String invoiceStatus;
+  final int customerId;
+
+  /// Empty when it is the submission's own school.
+  final String customerName;
+
+  /// Settled on this invoice = [tdsAmount] + [cashAmount].
+  final double claimedAmount;
+  final double tdsAmount;
+  final double cashAmount;
+
+  const PsSubmittedInvoice({
+    required this.invoiceId,
+    this.invoiceNumber = '',
+    this.invoiceStatus = '',
+    this.customerId = 0,
+    this.customerName = '',
+    this.claimedAmount = 0,
+    this.tdsAmount = 0,
+    this.cashAmount = 0,
+  });
+
+  factory PsSubmittedInvoice.fromJson(Map<String, dynamic> j) => PsSubmittedInvoice(
+        invoiceId: _int(j, ['invoiceId', 'id']),
+        invoiceNumber: _str(j, ['invoiceNumber']),
+        invoiceStatus: _str(j, ['invoiceStatus']),
+        customerId: _int(j, ['customerId']),
+        customerName: _str(j, ['customerName', 'companyName']),
+        claimedAmount: _amount(j, ['claimedAmount', 'amount']),
+        tdsAmount: _amount(j, ['tdsAmount']),
+        cashAmount: _amount(j, ['cashAmount']),
+      );
+
+  bool get isTaxInvoice => invoiceStatus.toLowerCase() == 'active';
 }
 
 /// A payment submission (list row and detail).
@@ -289,6 +339,24 @@ class PaymentSubmission {
   final PsBankTxn? bankTxn;
   final List<String> supportingDocs;
   final PsExtraction? extraction;
+  final String dashboardId;
+
+  /// Where the amount came from, e.g. "ai" or "manual".
+  final String amountSource;
+
+  /// Every invoice the payment covers (one or more, possibly of several
+  /// schools). Empty from older responses: then [invoiceId] is the only one.
+  final List<PsSubmittedInvoice> invoices;
+  final double invoicesTotal;
+  final double tdsTotal;
+
+  /// Paid over what the invoices needed.
+  final double excessAmount;
+
+  /// Still to come later on these invoices.
+  final double laterAmount;
+  final String differenceNote;
+  final List<String> warnings;
 
   const PaymentSubmission({
     required this.id,
@@ -315,6 +383,15 @@ class PaymentSubmission {
     this.bankTxn,
     this.supportingDocs = const [],
     this.extraction,
+    this.dashboardId = '',
+    this.amountSource = '',
+    this.invoices = const [],
+    this.invoicesTotal = 0,
+    this.tdsTotal = 0,
+    this.excessAmount = 0,
+    this.laterAmount = 0,
+    this.differenceNote = '',
+    this.warnings = const [],
   });
 
   factory PaymentSubmission.fromJson(Map<String, dynamic> j) {
@@ -322,6 +399,8 @@ class PaymentSubmission {
     final ext = _map(_pick(j, ['extraction']));
     final docs = _pick(j, ['supportingDocs', 'proofUrls', 'proofs']);
     final d = _str(j, ['paymentDate']);
+    final inv = _pick(j, ['invoices']);
+    final warn = _pick(j, ['warnings']);
     return PaymentSubmission(
       id: _int(j, ['id']),
       customerId: _int(j, ['customerId']),
@@ -355,7 +434,27 @@ class PaymentSubmission {
             ].where((s) => s.isNotEmpty).toList()
           : const [],
       extraction: ext == null ? null : PsExtraction.fromJson(ext),
+      dashboardId: _str(j, ['dashboardId']),
+      amountSource: _str(j, ['amountSource']),
+      invoices: inv is List
+          ? [for (final e in inv) if (e is Map) PsSubmittedInvoice.fromJson(e.cast<String, dynamic>())]
+          : const [],
+      invoicesTotal: _amount(j, ['invoicesTotal']),
+      tdsTotal: _amount(j, ['tdsTotal']),
+      excessAmount: _amount(j, ['excessAmount']),
+      laterAmount: _amount(j, ['laterAmount']),
+      differenceNote: _str(j, ['differenceNote']),
+      warnings: warn is List ? warn.map((e) => e.toString()).where((s) => s.isNotEmpty).toList() : const [],
     );
+  }
+
+  /// Covers more than one invoice.
+  bool get isMulti => invoices.length > 1;
+
+  /// "PRO/25476/E/09/26-27 +1 more".
+  String get invoiceSummary {
+    final first = invoiceNumber.isNotEmpty ? invoiceNumber : (invoices.isEmpty ? '' : invoices.first.invoiceNumber);
+    return isMulti ? '$first +${invoices.length - 1} more' : first;
   }
 
   SubmissionStage get stage => switch (status) {
@@ -387,7 +486,76 @@ class PsPage {
   const PsPage({required this.items, required this.page, required this.totalPages});
 }
 
-/// Body for POST /payment-submissions.
+/// One invoice a payment is for, and the TDS the school deducted on it.
+class PaymentInvoiceLine {
+  final int invoiceId;
+  final int customerId;
+  final double tdsAmount;
+
+  const PaymentInvoiceLine({required this.invoiceId, required this.customerId, this.tdsAmount = 0});
+
+  Map<String, dynamic> toJson() => {
+        'invoiceId': invoiceId,
+        'customerId': customerId,
+        'tdsAmount': _jsonAmount(tdsAmount),
+      };
+}
+
+/// One payment inside a submission, backed by its own proof: a school can
+/// pay in parts (e.g. a cheque plus a UPI transfer), each matched to its own
+/// bank credit.
+class PaymentPart {
+  final double amount;
+  final DateTime paymentDate;
+  final String paymentMethod;
+  final String referenceNumber;
+  final String proofUrl;
+  final int? extractionId;
+
+  /// "ai" when read from the proof, "manual" when the user typed it.
+  final String amountSource;
+
+  const PaymentPart({
+    required this.amount,
+    required this.paymentDate,
+    this.paymentMethod = '',
+    this.referenceNumber = '',
+    this.proofUrl = '',
+    this.extractionId,
+    this.amountSource = '',
+  });
+
+  Map<String, dynamic> toJson() => {
+        'amount': _jsonAmount(amount),
+        if (amountSource.isNotEmpty) 'amountSource': amountSource,
+        'paymentDate': apiDate(paymentDate),
+        'paymentMethod': paymentMethod,
+        'referenceNumber': referenceNumber,
+        'proofUrl': proofUrl,
+        if (extractionId != null) 'extractionId': extractionId,
+      };
+}
+
+/// How a payment settles invoices, in order: each invoice takes what is due
+/// on it (open less TDS) until the money runs out. Returns the amount each
+/// invoice gets from the payment; anything left over is excess.
+List<double> settleInOrder(List<double> due, double paid) {
+  var left = paid;
+  return [
+    for (final d in due)
+      () {
+        final take = left <= 0 ? 0.0 : (d < left ? d : left);
+        left -= take;
+        return take < 0 ? 0.0 : take;
+      }(),
+  ];
+}
+
+/// Body for POST /payment-submissions. The top-level customerId / invoiceId
+/// / amount / date / mode / reference describe the first invoice and first
+/// payment (older API); [invoices] and [payments] carry everything. The
+/// `invoices`, `payments` and `differenceNote` shapes are a guess until the
+/// backend shares the request.
 class SubmitPaymentRequest {
   final int customerId;
   final int invoiceId;
@@ -399,6 +567,12 @@ class SubmitPaymentRequest {
   final String notes;
   final List<String> proofUrls;
   final int? extractionId;
+  final List<PaymentInvoiceLine> invoices;
+  final List<PaymentPart> payments;
+
+  /// Why more (excess) or less (shortfall, to be collected later) was paid
+  /// than the selected invoices need; required when the amounts differ.
+  final String differenceNote;
 
   const SubmitPaymentRequest({
     required this.customerId,
@@ -411,13 +585,15 @@ class SubmitPaymentRequest {
     this.notes = '',
     this.proofUrls = const [],
     this.extractionId,
+    this.invoices = const [],
+    this.payments = const [],
+    this.differenceNote = '',
   });
 
   Map<String, dynamic> toJson() => {
         'customerId': customerId,
         'invoiceId': invoiceId,
-        // Whole rupees go as an int (20650), paise as a decimal.
-        'amount': amount == amount.truncateToDouble() ? amount.toInt() : amount,
+        'amount': _jsonAmount(amount),
         'paymentDate': apiDate(paymentDate),
         'paymentMethod': paymentMethod,
         'referenceNumber': referenceNumber,
@@ -425,5 +601,11 @@ class SubmitPaymentRequest {
         'notes': notes,
         'proofUrls': proofUrls,
         if (extractionId != null) 'extractionId': extractionId,
+        if (invoices.isNotEmpty) 'invoices': [for (final i in invoices) i.toJson()],
+        if (payments.isNotEmpty) 'payments': [for (final p in payments) p.toJson()],
+        if (differenceNote.isNotEmpty) 'differenceNote': differenceNote,
       };
 }
+
+/// Whole rupees go as an int (20650), paise as a decimal.
+num _jsonAmount(double v) => v == v.truncateToDouble() ? v.toInt() : v;

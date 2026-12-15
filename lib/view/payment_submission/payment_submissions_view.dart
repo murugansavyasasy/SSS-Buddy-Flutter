@@ -507,8 +507,8 @@ class PaymentSubmissionCard extends StatelessWidget {
             runSpacing: 4,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              if (s.invoiceNumber.isNotEmpty)
-                Text(s.invoiceNumber, style: psMono.copyWith(fontSize: 12, color: psSubtle)),
+              if (s.invoiceSummary.isNotEmpty)
+                Text(s.invoiceSummary, style: psMono.copyWith(fontSize: 12, color: psSubtle)),
               if (s.isTaxInvoice) const PsChip(label: 'Tax invoice', background: psSuccessBg, foreground: psSuccess),
             ],
           ),

@@ -142,8 +142,13 @@ class _PaymentSubmissionDetailViewState extends ConsumerState<PaymentSubmissionD
                             const PsSectionLabel('Progress'),
                             PsAppear(index: 1, child: _Timeline(s: s)),
                             const SizedBox(height: 20),
+                            if (s.isMulti || s.tdsTotal > 0 || s.excessAmount > 0 || s.laterAmount > 0) ...[
+                              const PsSectionLabel('Invoices'),
+                              PsAppear(index: 2, child: _Invoices(s: s)),
+                              const SizedBox(height: 20),
+                            ],
                             const PsSectionLabel('Payment details'),
-                            PsAppear(index: 2, child: _Details(s: s, onOpenProof: _openProof)),
+                            PsAppear(index: 3, child: _Details(s: s, onOpenProof: _openProof)),
                             if (async.isLoading && async.hasValue == false) ...[
                               const SizedBox(height: 16),
                               const Center(
@@ -220,7 +225,11 @@ class _Summary extends StatelessWidget {
             const SizedBox(height: 6),
             Text(s.customerName,
                 style: const TextStyle(fontFamily: psFont, fontSize: 15, height: 1.3, fontWeight: FontWeight.w700)),
-            if (s.invoiceNumber.isNotEmpty) ...[
+            if (s.isMulti) ...[
+              const SizedBox(height: 4),
+              Text('${s.invoices.length} invoices',
+                  style: const TextStyle(fontFamily: psFont, fontSize: 12.5, color: psSubtle)),
+            ] else if (s.invoiceNumber.isNotEmpty) ...[
               const SizedBox(height: 4),
               Text(
                 s.stage == SubmissionStage.receipted || s.isTaxInvoice
@@ -402,6 +411,77 @@ class _Dot extends StatelessWidget {
 }
 
 /// Mode, reference, dates, payer bank, notes, AI read and the proofs.
+/// Each invoice the payment covers (claimed = TDS + cash), then the totals.
+class _Invoices extends StatelessWidget {
+  final PaymentSubmission s;
+  const _Invoices({required this.s});
+
+  static const _small = TextStyle(fontFamily: psFont, fontSize: 12.5, color: psSubtle);
+
+  Widget _line(String k, String v, {bool bold = false, Color? color}) => Padding(
+        padding: const EdgeInsets.only(top: 3),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(k,
+                  style: bold
+                      ? const TextStyle(fontFamily: psFont, fontSize: 14, fontWeight: FontWeight.w700, color: psInk)
+                      : _small.copyWith(color: color)),
+            ),
+            Text(v,
+                style: bold
+                    ? const TextStyle(fontFamily: psFont, fontSize: 14, fontWeight: FontWeight.w700, color: psInk)
+                    : _small.copyWith(color: color ?? psBody, fontWeight: FontWeight.w600)),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final list = s.invoices;
+    // School names only when the payment spans more than one school.
+    final schools = {for (final i in list) i.customerName.isEmpty ? s.customerName : i.customerName};
+    return PsCard(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var n = 0; n < list.length; n++) ...[
+            if (n > 0) const Divider(height: 20, color: psBorder),
+            if (n == 0) const SizedBox(height: 4),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(list[n].invoiceNumber,
+                      style: psMono.copyWith(fontSize: 13, fontWeight: FontWeight.w600, color: psInk)),
+                ),
+                if (list[n].isTaxInvoice) const PsChip(label: 'Tax invoice', background: psSuccessBg, foreground: psSuccess),
+              ],
+            ),
+            if (schools.length > 1)
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Text(list[n].customerName.isEmpty ? s.customerName : list[n].customerName, style: _small),
+              ),
+            _line('Claimed', formatRupees(list[n].claimedAmount)),
+            if (list[n].tdsAmount > 0) _line('TDS', '− ${formatRupees(list[n].tdsAmount)}'),
+            _line('Cash', formatRupees(list[n].cashAmount)),
+          ],
+          if (list.isNotEmpty) const Divider(height: 22, color: psBorder),
+          if (s.invoicesTotal > 0) _line('Invoices total', formatRupees(s.invoicesTotal), bold: true),
+          if (s.tdsTotal > 0) _line('TDS total', '− ${formatRupees(s.tdsTotal)}'),
+          if (s.excessAmount > 0) _line('Paid in excess', formatRupees(s.excessAmount), color: psWarn),
+          if (s.laterAmount > 0) _line('To be paid later', formatRupees(s.laterAmount), color: psWarn),
+          if (s.differenceNote.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            PsNote(message: s.differenceNote),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _Details extends StatelessWidget {
   final PaymentSubmission s;
   final ValueChanged<String> onOpenProof;

@@ -107,12 +107,26 @@ class _FakeRepo implements PaymentSubmissionRepository {
 
   static const _customers = [
     PsCustomer(id: 499, companyName: 'Akila Bharathi Matriculation School', dashboardId: '2662', proformaCount: 1, pendingTotal: 20650),
+    PsCustomer(id: 512, companyName: 'Green Park School', dashboardId: '3101', proformaCount: 2, pendingTotal: 30000),
   ];
 
   @override
-  Future<List<PsProforma>> fetchProformas(int customerId) async => const [
-        PsProforma(id: 17188, invoiceNumber: 'PRO/25661/E/10/26-27', total: 20650, claimable: 10650, submittedPending: 10000),
-      ];
+  Future<List<PsProforma>> fetchProformas(int customerId) async => customerId == 512
+      ? const [
+          PsProforma(id: 17301, invoiceNumber: 'PRO/30001/E/11/26-27', total: 20000, claimable: 20000),
+          PsProforma(id: 17302, invoiceNumber: 'PRO/30002/E/11/26-27', total: 10000, claimable: 10000),
+        ]
+      : const [
+          PsProforma(id: 17188, invoiceNumber: 'PRO/25661/E/10/26-27', total: 20650, claimable: 10650, submittedPending: 10000),
+        ];
+
+  final List<SubmitPaymentRequest> submitted = [];
+
+  @override
+  Future<(PaymentSubmission, String)> submit(SubmitPaymentRequest req) async {
+    submitted.add(req);
+    return (rows.first, 'Payment submitted');
+  }
 
   @override
   Future<List<Paymentmodemodel>> fetchPaymentModes() async => [Paymentmodemodel(value: 'upi', label: 'UPI')];
@@ -127,11 +141,15 @@ class _FakeRepo implements PaymentSubmissionRepository {
   }
 
   final List<String> extracted = [];
+  PsExtraction extraction = const PsExtraction(status: 'ok', proofUrl: 'https://s3/proof.jpg');
+
+  @override
+  Future<String> uploadProof(String path, {void Function(double)? onProgress}) async => 'https://s3/typed.jpg';
 
   @override
   Future<PsExtraction> extractProof(String path, {void Function(double)? onProgress}) async {
     extracted.add(path);
-    return PsExtraction(status: 'ok', proofUrl: 'https://s3/proof.jpg');
+    return extraction;
   }
 
   @override
@@ -306,6 +324,81 @@ void main() {
     });
   });
 
+  // POST /payment-submissions response with two invoices (one with TDS).
+  final multiJson = {
+    ..._pendingJson,
+    'id': 3,
+    'customerId': 2484,
+    'invoiceId': 17115,
+    'amount': '19175.00',
+    'customerName': 'AKD Matriculation School, Alambadi, Villupuram',
+    'dashboardId': '6494',
+    'invoiceNumber': 'PRO/25476/E/09/26-27',
+    'invoiceStatus': 'proforma',
+    'amountSource': 'ai',
+    'invoicesTotal': '34175.00',
+    'tdsTotal': '300.00',
+    'excessAmount': '0.00',
+    'laterAmount': '0.00',
+    'differenceNote': null,
+    'invoices': [
+      {
+        'invoiceId': 17115,
+        'invoiceNumber': 'PRO/25476/E/09/26-27',
+        'invoiceStatus': 'proforma',
+        'customerId': 2484,
+        'customerName': 'AKD Matriculation School, Alambadi, Villupuram',
+        'claimedAmount': '19175.00',
+        'tdsAmount': '0.00',
+        'cashAmount': '19175.00',
+      },
+      {
+        'invoiceId': 17321,
+        'invoiceNumber': '1092/E/10/26-27',
+        'invoiceStatus': 'active',
+        'claimedAmount': '15000.00',
+        'tdsAmount': '300.00',
+        'cashAmount': '14700.00',
+      },
+    ],
+    'warnings': [],
+  };
+
+  test('submission with several invoices, TDS and totals', () {
+    final s = PaymentSubmission.fromJson(multiJson);
+    expect((s.isMulti, s.invoices.length, s.dashboardId, s.amountSource), (true, 2, '6494', 'ai'));
+    expect((s.invoicesTotal, s.tdsTotal, s.excessAmount, s.laterAmount, s.differenceNote), (34175.0, 300.0, 0.0, 0.0, ''));
+    final b = s.invoices[1];
+    expect((b.invoiceId, b.isTaxInvoice, b.customerName, b.claimedAmount, b.tdsAmount, b.cashAmount),
+        (17321, true, '', 15000.0, 300.0, 14700.0));
+    expect(s.invoiceSummary, 'PRO/25476/E/09/26-27 +1 more');
+    expect(PaymentSubmission.fromJson(_pendingJson).invoiceSummary, 'PRO/25661/E/10/26-27', reason: 'old shape');
+  });
+
+  test('submit body lists every invoice with its TDS', () {
+    final body = SubmitPaymentRequest(
+      customerId: 499,
+      invoiceId: 17188,
+      amount: 29999.5,
+      paymentDate: DateTime(2026, 12, 1),
+      invoices: const [
+        PaymentInvoiceLine(invoiceId: 17188, customerId: 499),
+        PaymentInvoiceLine(invoiceId: 17301, customerId: 512, tdsAmount: 300),
+      ],
+    ).toJson();
+    expect(body['amount'], 29999.5);
+    expect(body['invoices'], [
+      {'invoiceId': 17188, 'customerId': 499, 'tdsAmount': 0},
+      {'invoiceId': 17301, 'customerId': 512, 'tdsAmount': 300},
+    ]);
+  });
+
+  test('a payment settles invoices in order; the rest is excess', () {
+    expect(settleInOrder([12105, 12105, 15000], 52200), [12105, 12105, 15000], reason: '₹12,990 excess');
+    expect(settleInOrder([12105, 12105, 15000], 5000), [5000, 0, 0]);
+    expect(settleInOrder([10650, 19700], 25000), [10650, 14350]);
+  });
+
   group('Repository HTTP', () {
     late _Adapter adapter;
     late PaymentSubmissionRepository repo;
@@ -469,16 +562,19 @@ void main() {
       expect(repo.searches.last, '');
     });
 
-    testWidgets('submit flow: school → proforma (pre-selected) → proof', (t) async {
+    testWidgets('submit flow: school → invoice (pre-ticked) → proof', (t) async {
       await _phone(t);
       await t.pumpWidget(_app(_FakeRepo(), const PaymentSubmitView()));
       await t.pumpAndSettle();
-      expect(find.text('Step 1 of 4 · School'), findsOneWidget);
+      expect(find.text('Step 1 of 4 · Schools'), findsOneWidget);
       await t.tap(find.text('Akila Bharathi Matriculation School'));
       await t.pumpAndSettle();
-      expect(find.text('Step 2 of 4 · Proforma'), findsOneWidget);
-      expect(find.text('− ₹10,000'), findsOneWidget);
-      expect(find.text('₹10,650'), findsOneWidget);
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+      expect(find.text('Step 2 of 4 · Invoices'), findsOneWidget);
+      expect(find.text('₹10,000 awaiting bank'), findsOneWidget);
+      expect(find.text('₹10,650'), findsOneWidget, reason: 'open');
+      expect(find.text('of ₹20,650'), findsOneWidget);
       await t.tap(find.text('Continue'));
       await t.pumpAndSettle();
       expect(find.text('Step 3 of 4 · Proof'), findsOneWidget);
@@ -509,6 +605,8 @@ void main() {
         await t.pumpAndSettle();
         await t.tap(find.text('Continue'));
         await t.pumpAndSettle();
+        await t.tap(find.text('Continue'));
+        await t.pumpAndSettle();
 
         expect(find.text('Gallery'), findsOneWidget);
         await t.tap(find.text(button));
@@ -528,6 +626,250 @@ void main() {
         }
       });
     }
+
+    Future<void> waitUpload(WidgetTester t) async {
+      for (var i = 0; i < 20; i++) {
+        await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await t.pump();
+      }
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('one payment for invoices of two schools, with TDS', (t) async {
+      final dir = (await t.runAsync(() => Directory.systemTemp.createTemp('ps_multi')))!;
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final shot = File('${dir.path}/IMG_1.jpg')..writeAsBytesSync([1, 2, 3]);
+      ImagePickerPlatform.instance = _FakeCamera(shot.path);
+      ImageCropperPlatform.instance = _FakeCropper(shot.path);
+
+      await _phone(t);
+      final repo = _FakeRepo()
+        ..extraction = PsExtraction(
+            status: 'ok', proofUrl: 'https://s3/proof.jpg', amount: 25000, txnDate: DateTime(2026, 12, 1), txnRef: 'UTR9');
+      await t.pumpWidget(_app(repo, const PaymentSubmitView()));
+      await t.pumpAndSettle();
+
+      // Step 1: tick two schools; Remove drops one.
+      await t.tap(find.text('Akila Bharathi Matriculation School'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Green Park School'));
+      await t.pumpAndSettle();
+      expect(find.text('2 schools selected'), findsOneWidget);
+      expect(find.text('Remove'), findsNWidgets(2));
+      await t.tap(find.text('Remove').last);
+      await t.pumpAndSettle();
+      expect(find.text('1 school selected'), findsOneWidget);
+      t.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).hideCurrentSnackBar();
+      await t.pumpAndSettle();
+      await t.tap(find.text('Green Park School'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+
+      // Step 2: grouped by school; the single-invoice school is pre-ticked.
+      expect(find.text('Step 2 of 4 · Invoices'), findsOneWidget);
+      expect(find.text('AKILA BHARATHI MATRICULATION SCHOOL'), findsOneWidget);
+      expect(find.text('GREEN PARK SCHOOL'), findsOneWidget);
+      expect(find.text('1 invoice · 1 school'), findsOneWidget);
+      expect(find.text('TDS deducted'), findsOneWidget);
+      await t.tap(find.text('PRO/30001/E/11/26-27'));
+      await t.pumpAndSettle();
+      expect(find.text('2 invoices · 2 schools'), findsOneWidget);
+      expect(find.text('₹30,650 open'), findsOneWidget);
+
+      // TDS over what is open blocks Continue.
+      await t.enterText(find.byType(TextField).last, '25000');
+      await t.pumpAndSettle();
+      expect(find.text('More than the ₹20,000 open'), findsOneWidget);
+      await t.enterText(find.byType(TextField).last, '300');
+      await t.pumpAndSettle();
+
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Take photo'));
+      await waitUpload(t);
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+
+      // Details: the proof's ₹25,000 settles invoices in order; ₹5,350 short.
+      expect(find.text('Step 4 of 4 · Payment details'), findsOneWidget);
+      expect(find.textContaining('Total ₹25,000', findRichText: true), findsOneWidget);
+      expect(find.text('₹10,650'), findsWidgets, reason: 'first invoice fully settled');
+      expect(find.text('₹14,350'), findsOneWidget, reason: 'second gets the rest');
+      expect(find.text('₹5,350'), findsNWidgets(2), reason: 'still due on it and in the total');
+      await t.scrollUntilVisible(find.textContaining('₹5,350 short', findRichText: true), 200,
+          scrollable: find.byType(Scrollable).first);
+      await t.pumpAndSettle();
+      expect(find.textContaining('₹5,350 short', findRichText: true), findsOneWidget);
+
+      // Shortfall needs a reason.
+      await t.tap(find.text('Submit payment').last);
+      await t.pumpAndSettle();
+      expect(find.text('Please give the reason'), findsOneWidget);
+      expect(repo.submitted, isEmpty);
+      await t.enterText(find.widgetWithText(TextField, 'e.g. second instalment in January; the balance will be collected…'),
+          'Balance in January');
+      await t.pumpAndSettle();
+      await t.tap(find.text('Submit payment').last);
+      await t.pumpAndSettle();
+
+      final r = repo.submitted.single;
+      expect((r.customerId, r.invoiceId, r.amount, r.referenceNumber), (499, 17188, 25000.0, 'UTR9'));
+      expect([for (final i in r.invoices) (i.customerId, i.invoiceId, i.tdsAmount)], [
+        (499, 17188, 0.0),
+        (512, 17301, 300.0),
+      ]);
+      expect([for (final p in r.payments) (p.amount, p.referenceNumber, p.proofUrl, apiDate(p.paymentDate))], [
+        (25000.0, 'UTR9', 'https://s3/proof.jpg', '2026-12-01'),
+      ]);
+      expect(r.differenceNote, 'Balance in January');
+    });
+
+    testWidgets('invoices step: remove a school (with undo) and add one from a sheet', (t) async {
+      await _phone(t);
+      await t.pumpWidget(_app(_FakeRepo(), const PaymentSubmitView()));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Akila Bharathi Matriculation School'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('1 ticked'), findsOneWidget, reason: 'single invoice auto-ticked');
+
+      // Remove, then Undo puts the school and its ticked invoice back.
+      await t.tap(find.text('Remove'));
+      await t.pumpAndSettle();
+      expect(find.text('No school selected'), findsOneWidget);
+      expect(find.text('Continue'), findsNothing);
+      await t.tap(find.text('Undo'));
+      await t.pumpAndSettle();
+      expect(find.text('AKILA BHARATHI MATRICULATION SCHOOL'), findsOneWidget);
+      expect(find.text('1 invoice · 1 school'), findsOneWidget);
+
+      // Add another school without leaving the step.
+      await t.tap(find.text('Add school'));
+      await t.pumpAndSettle();
+      expect(find.text('Add schools'), findsOneWidget);
+      await t.tap(find.text('Green Park School'));
+      await t.pumpAndSettle();
+      expect(find.text('Done · 2 schools selected'), findsOneWidget);
+      await t.tap(find.text('Done · 2 schools selected'));
+      await t.pumpAndSettle();
+      expect(find.text('GREEN PARK SCHOOL'), findsOneWidget);
+      expect(find.textContaining('nothing ticked'), findsOneWidget, reason: '2 invoices: none auto-ticked');
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('a proof that is not a payment proof: type its amount (sent as manual)', (t) async {
+      final dir = (await t.runAsync(() => Directory.systemTemp.createTemp('ps_nap')))!;
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final shot = File('${dir.path}/IMG_1.jpg')..writeAsBytesSync([1, 2, 3]);
+      ImagePickerPlatform.instance = _FakeCamera(shot.path);
+      ImageCropperPlatform.instance = _FakeCropper(shot.path);
+
+      await _phone(t);
+      final repo = _FakeRepo()..extraction = const PsExtraction(status: 'not_a_proof');
+      await t.pumpWidget(_app(repo, const PaymentSubmitView()));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Akila Bharathi Matriculation School'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Take photo'));
+      await waitUpload(t);
+
+      expect(find.text('This does not look like a payment proof.'), findsOneWidget);
+      expect(find.textContaining('The AI could not read the amount'), findsOneWidget);
+      expect(find.widgetWithText(TextField, 'Amount on this proof'), findsOneWidget);
+
+      // No amount anywhere → can't continue yet.
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+      expect(find.text('Enter the amount on this proof'), findsOneWidget);
+      expect(find.text('Step 3 of 4 · Proof'), findsOneWidget);
+
+      await t.enterText(find.byType(TextField).first, '5000');
+      await t.pumpAndSettle();
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+      expect(find.text('Pick the date'), findsOneWidget);
+      t.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).hideCurrentSnackBar();
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('Pick date'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Pick date'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('OK'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+
+      expect(find.text('Step 4 of 4 · Payment details'), findsOneWidget);
+      expect(find.textContaining('Total ₹5,000', findRichText: true), findsOneWidget);
+      final reason = find.widgetWithText(TextField, 'e.g. second instalment in January; the balance will be collected…');
+      await t.scrollUntilVisible(reason, 200, scrollable: find.byType(Scrollable).first);
+      await t.enterText(reason, 'Rest next month');
+      await t.pumpAndSettle();
+      await t.tap(find.text('Submit payment').last);
+      await t.pumpAndSettle();
+
+      final part = repo.submitted.single.payments.single;
+      expect((part.amount, part.amountSource, part.proofUrl), (5000.0, 'manual', 'https://s3/typed.jpg'));
+    });
+
+    testWidgets('step bar: jump back from Payment details to any step, and forward again', (t) async {
+      final dir = (await t.runAsync(() => Directory.systemTemp.createTemp('ps_steps')))!;
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final shot = File('${dir.path}/IMG_1.jpg')..writeAsBytesSync([1, 2, 3]);
+      ImagePickerPlatform.instance = _FakeCamera(shot.path);
+      ImageCropperPlatform.instance = _FakeCropper(shot.path);
+
+      await _phone(t);
+      final repo = _FakeRepo()
+        ..extraction = PsExtraction(status: 'ok', proofUrl: 'https://s3/p.jpg', amount: 10650, txnDate: DateTime(2026, 12, 1));
+      await t.pumpWidget(_app(repo, const PaymentSubmitView()));
+      await t.pumpAndSettle();
+
+      // Not reached yet: tapping Proof does nothing.
+      await t.tap(find.byKey(const ValueKey('step-2')));
+      await t.pumpAndSettle();
+      expect(find.text('Step 1 of 4 · Schools'), findsOneWidget);
+
+      await t.tap(find.text('Akila Bharathi Matriculation School'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Take photo'));
+      await waitUpload(t);
+      await t.tap(find.text('Continue'));
+      await t.pumpAndSettle();
+      expect(find.text('Step 4 of 4 · Payment details'), findsOneWidget);
+
+      // Straight back to step 1, then forward again to Proof and Payment.
+      await t.tap(find.byKey(const ValueKey('step-0')));
+      await t.pumpAndSettle();
+      expect(find.text('Step 1 of 4 · Schools'), findsOneWidget);
+      await t.tap(find.byKey(const ValueKey('step-2')));
+      await t.pumpAndSettle();
+      expect(find.text('Step 3 of 4 · Proof'), findsOneWidget);
+      expect(find.text('IMG_1.jpg'), findsOneWidget, reason: 'nothing lost');
+      await t.tap(find.byKey(const ValueKey('step-3')));
+      await t.pumpAndSettle();
+      expect(find.text('Step 4 of 4 · Payment details'), findsOneWidget);
+
+      // Untick the only invoice: Payment can't be reached until one is ticked.
+      await t.tap(find.byKey(const ValueKey('step-1')));
+      await t.pumpAndSettle();
+      await t.tap(find.text('PRO/25661/E/10/26-27'));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('step-3')));
+      await t.pumpAndSettle();
+      expect(find.text('Step 2 of 4 · Invoices'), findsOneWidget);
+      expect(find.text('Tick at least one invoice'), findsOneWidget);
+    });
 
     testWidgets('school picker searches only when Search is tapped', (t) async {
       await _phone(t);
@@ -565,6 +907,21 @@ void main() {
       expect(repo.withdrawn, [501]);
       expect(find.text('WITHDRAWN'), findsOneWidget);
       expect(find.text('Withdraw submission'), findsNothing);
+    });
+
+    testWidgets('detail lists every invoice with TDS and cash', (t) async {
+      await _phone(t);
+      final repo = _FakeRepo()..rows = [PaymentSubmission.fromJson(multiJson)];
+      await t.pumpWidget(_app(repo, const PaymentSubmissionDetailView(id: 3)));
+      await t.pumpAndSettle();
+      expect(find.text('2 invoices'), findsOneWidget);
+      expect(find.text('PRO/25476/E/09/26-27'), findsOneWidget);
+      expect(find.text('1092/E/10/26-27'), findsOneWidget);
+      expect(find.text('TAX INVOICE'), findsOneWidget);
+      expect(find.text('− ₹300'), findsNWidgets(2), reason: 'invoice TDS and TDS total');
+      expect(find.text('₹14,700'), findsOneWidget);
+      expect(find.text('₹34,175'), findsOneWidget);
+      expect(t.takeException(), isNull);
     });
 
     testWidgets('detail: someone else sees no Withdraw', (t) async {
