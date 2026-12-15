@@ -529,6 +529,79 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
     return DateTime(d.year, d.month, d.day).isAfter(DateTime(now.year, now.month, now.day));
   }
 
+  /// Last look before sending: amount, what it pays, excess / shortfall.
+  Future<bool> _confirmSubmit() async {
+    final payments = _payments;
+    final n = _picks.length, schools = _pickedSchools;
+    final excess = _excess, short = _short;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => PsTheme(
+        child: AlertDialog(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+          contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+          actionsPadding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+          title: const Text('Submit this payment?',
+              style: TextStyle(fontFamily: psFont, fontSize: 18, fontWeight: FontWeight.w800, color: psInk)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                decoration: BoxDecoration(color: psTint, borderRadius: BorderRadius.circular(psRadiusControl)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Amount received', style: TextStyle(fontFamily: psFont, fontSize: 12, color: psMuted)),
+                    Text(formatRupees(_paidTotal),
+                        style: const TextStyle(fontFamily: psFont, fontSize: 24, fontWeight: FontWeight.w800, color: psInk)),
+                    if (payments.length > 1)
+                      Text('${payments.length} payments',
+                          style: const TextStyle(fontFamily: psFont, fontSize: 12.5, color: psSubtle)),
+                    const SizedBox(height: 8),
+                    Text('For $n invoice${n == 1 ? '' : 's'} · $schools school${schools == 1 ? '' : 's'}',
+                        style: const TextStyle(fontFamily: psFont, fontSize: 13.5, fontWeight: FontWeight.w600, color: psBody)),
+                  ],
+                ),
+              ),
+              if (excess > 0.005) ...[
+                const SizedBox(height: 10),
+                PsNote(message: '${formatRupees(excess)} more than the invoices need (excess).'),
+              ] else if (short > 0.005) ...[
+                const SizedBox(height: 10),
+                PsNote(message: '${formatRupees(short)} short: it stays open, to be collected later.'),
+              ],
+              const SizedBox(height: 12),
+              const Text(
+                  'Accounts will match it with the bank statement. You can withdraw it while it is pending.',
+                  style: TextStyle(fontFamily: psFont, fontSize: 12.5, height: 1.4, color: psMuted)),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              style: TextButton.styleFrom(foregroundColor: psSubtle),
+              child: const Text('Review again', style: TextStyle(fontFamily: psFont, fontWeight: FontWeight.w700)),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              style: FilledButton.styleFrom(
+                backgroundColor: psBrand,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(psRadiusControl)),
+              ),
+              child: const Text('Yes, submit', style: TextStyle(fontFamily: psFont, fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ),
+      ),
+    );
+    return ok == true;
+  }
+
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
     setState(() {
@@ -538,6 +611,8 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
     final payments = _payments;
     final needReason = _amountsDiffer && _reason.text.trim().isEmpty;
     if (_picks.isEmpty || !_tdsOk || payments.isEmpty || !payments.every(_proofOk) || needReason || _uploading) return;
+    if (!await _confirmSubmit()) return;
+    if (!mounted) return;
     final picks = _ordered;
     final first = payments.first;
     final firstRead = first.read?.isOk == true && first.read!.id > 0 ? first.read!.id : null;

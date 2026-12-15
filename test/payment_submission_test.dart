@@ -712,6 +712,17 @@ void main() {
       await t.pumpAndSettle();
       await t.tap(find.text('Submit payment').last);
       await t.pumpAndSettle();
+      expect(find.text('Submit this payment?'), findsOneWidget);
+      expect(find.text('₹25,000'), findsWidgets);
+      expect(find.text('For 2 invoices · 2 schools'), findsOneWidget);
+      expect(find.text('₹5,350 short: it stays open, to be collected later.'), findsOneWidget);
+      await t.tap(find.text('Review again'));
+      await t.pumpAndSettle();
+      expect(repo.submitted, isEmpty, reason: 'nothing sent without confirming');
+      await t.tap(find.text('Submit payment').last);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Yes, submit'));
+      await t.pumpAndSettle();
 
       final r = repo.submitted.single;
       expect((r.customerId, r.invoiceId, r.amount, r.referenceNumber), (499, 17188, 25000.0, 'UTR9'));
@@ -812,6 +823,8 @@ void main() {
       await t.enterText(reason, 'Rest next month');
       await t.pumpAndSettle();
       await t.tap(find.text('Submit payment').last);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Yes, submit'));
       await t.pumpAndSettle();
 
       final part = repo.submitted.single.payments.single;
