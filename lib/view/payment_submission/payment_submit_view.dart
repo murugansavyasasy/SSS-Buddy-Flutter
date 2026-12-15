@@ -143,7 +143,7 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
 
   void _go(int step) {
     FocusScope.of(context).unfocus();
-    // An Undo from the previous step must not act on this one.
+    // A message from the previous step must not linger on this one.
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     setState(() {
       _forward = step > _step;
@@ -209,14 +209,10 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
     setState(() => _schools[c.id] = c);
   }
 
-  /// Drops the school and the invoices ticked for it. With [undo], a
-  /// snackbar can put both back (same place, same TDS).
-  void _removeSchool(int customerId, {bool undo = false}) {
-    final school = _schools[customerId];
-    if (school == null) return;
-    final index = _schools.keys.toList().indexOf(customerId);
+  /// Drops the school and the invoices ticked for it.
+  void _removeSchool(int customerId) {
+    if (!_schools.containsKey(customerId)) return;
     final removed = _picks.values.where((p) => p.customer.id == customerId).toList();
-    final tds = [for (final p in removed) p.tds.text];
     setState(() {
       _schools.remove(customerId);
       _autoPicked.remove(customerId);
@@ -225,32 +221,6 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
         _disposeLater(p);
       }
     });
-    if (!undo) return;
-    final n = removed.length;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        behavior: SnackBarBehavior.floating,
-        margin: _snackMargin(),
-        content: Text('Removed ${school.companyName}${n == 0 ? '' : ' and $n invoice${n == 1 ? '' : 's'}'}'),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () {
-            if (!mounted || _schools.containsKey(customerId)) return;
-            setState(() {
-              final entries = _schools.entries.toList()..insert(index.clamp(0, _schools.length), MapEntry(customerId, school));
-              _schools
-                ..clear()
-                ..addEntries(entries);
-              // Don't auto-tick again: put back exactly what was ticked.
-              _autoPicked.add(customerId);
-              for (var i = 0; i < removed.length; i++) {
-                _picks[removed[i].proforma.id] = _Pick(school, removed[i].proforma)..tds.text = tds[i];
-              }
-            });
-          },
-        ),
-      ));
   }
 
   /// Search and tick more schools without leaving the Invoices step.
@@ -813,8 +783,9 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
           const SizedBox(height: 12),
           for (final c in _schools.values)
             Padding(
+              key: ValueKey('sel-${c.id}'),
               padding: const EdgeInsets.only(bottom: 8),
-              child: _SelectedSchool(customer: c, onRemove: () => _removeSchool(c.id, undo: true)),
+              child: _SelectedSchool(customer: c, onRemove: () => _removeSchool(c.id)),
             ),
         ],
         const SizedBox(height: 12),
@@ -848,11 +819,13 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
               ];
             }
             return [
+              // Keyed rows keep their state when ticking a school adds a
+              // row above them; otherwise the whole list replays its fade-in.
               for (var i = 0; i < list.length; i++)
                 Padding(
+                  key: ValueKey('c-$_query-${list[i].id}'),
                   padding: const EdgeInsets.only(bottom: 8),
                   child: PsAppear(
-                    key: ValueKey('c-$_query-${list[i].id}'),
                     index: i,
                     child: _SchoolRow(
                       customer: list[i],
@@ -899,7 +872,7 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
           _SchoolHeader(
             customer: c,
             ticked: _picks.values.where((p) => p.customer.id == c.id).length,
-            onRemove: () => _removeSchool(c.id, undo: true),
+            onRemove: () => _removeSchool(c.id),
           ),
           const SizedBox(height: 8),
           _invoicesOf(c),

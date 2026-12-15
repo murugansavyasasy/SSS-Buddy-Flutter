@@ -562,6 +562,27 @@ void main() {
       expect(repo.searches.last, '');
     });
 
+    testWidgets('ticking a school neither refetches nor replays the list', (t) async {
+      await _phone(t);
+      final repo = _FakeRepo();
+      await t.pumpWidget(_app(repo, const PaymentSubmitView()));
+      await t.pumpAndSettle();
+      final searches = repo.schoolSearches.length;
+      Iterable<double> greenPark() => t
+          .widgetList<Opacity>(find.ancestor(of: find.textContaining('Green Park'), matching: find.byType(Opacity)))
+          .map((o) => o.opacity);
+      for (var round = 0; round < 2; round++) {
+        await t.tap(find.text('Akila Bharathi Matriculation School').last);
+        await t.pump(const Duration(milliseconds: 16));
+        expect(greenPark(), everyElement(1.0), reason: 'rows below must not fade in again');
+        expect(find.byType(CircularProgressIndicator), findsNothing);
+        await t.pumpAndSettle();
+        ScaffoldMessenger.of(t.element(find.byType(PaymentSubmitView))).hideCurrentSnackBar();
+        await t.pumpAndSettle();
+      }
+      expect(repo.schoolSearches.length, searches);
+    });
+
     testWidgets('submit flow: school → invoice (pre-ticked) → proof', (t) async {
       await _phone(t);
       await t.pumpWidget(_app(_FakeRepo(), const PaymentSubmitView()));
@@ -736,7 +757,7 @@ void main() {
       expect(r.differenceNote, 'Balance in January');
     });
 
-    testWidgets('invoices step: remove a school (with undo) and add one from a sheet', (t) async {
+    testWidgets('invoices step: remove a school (no undo) and add schools from a sheet', (t) async {
       await _phone(t);
       await t.pumpWidget(_app(_FakeRepo(), const PaymentSubmitView()));
       await t.pumpAndSettle();
@@ -746,25 +767,26 @@ void main() {
       await t.pumpAndSettle();
       expect(find.textContaining('1 ticked'), findsOneWidget, reason: 'single invoice auto-ticked');
 
-      // Remove, then Undo puts the school and its ticked invoice back.
+      // Remove drops the school and its ticked invoice, with no Undo.
       await t.tap(find.text('Remove'));
       await t.pumpAndSettle();
       expect(find.text('No school selected'), findsOneWidget);
       expect(find.text('Continue'), findsNothing);
-      await t.tap(find.text('Undo'));
-      await t.pumpAndSettle();
-      expect(find.text('AKILA BHARATHI MATRICULATION SCHOOL'), findsOneWidget);
-      expect(find.text('1 invoice · 1 school'), findsOneWidget);
+      expect(find.text('Undo'), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
 
-      // Add another school without leaving the step.
+      // Add schools back without leaving the step.
       await t.tap(find.text('Add school'));
       await t.pumpAndSettle();
       expect(find.text('Add schools'), findsOneWidget);
-      await t.tap(find.text('Green Park School'));
+      await t.tap(find.text('Akila Bharathi Matriculation School').last);
+      await t.pumpAndSettle();
+      await t.tap(find.text('Green Park School').last);
       await t.pumpAndSettle();
       expect(find.text('Done · 2 schools selected'), findsOneWidget);
       await t.tap(find.text('Done · 2 schools selected'));
       await t.pumpAndSettle();
+      expect(find.text('AKILA BHARATHI MATRICULATION SCHOOL'), findsOneWidget);
       expect(find.text('GREEN PARK SCHOOL'), findsOneWidget);
       expect(find.textContaining('nothing ticked'), findsOneWidget, reason: '2 invoices: none auto-ticked');
       expect(t.takeException(), isNull);
