@@ -10,6 +10,7 @@ import '../components/toolbar_layout.dart';
 import '../viewModel/local_conveyence_viewmodel.dart';
 import 'local_conveyence.dart';
 import '../components/form_width.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 class ExpenseEntry {
   final String label;
@@ -227,8 +228,9 @@ class _AddLocalConveyenceState extends ConsumerState<AddLocalConveyence> {
     final isBusy = _isSubmitting || _isUploading;
 
     return Scaffold(
+      resizeToAvoidBottomInset: false, // KeyboardInsetPadding handles it
       backgroundColor: AppColors.primary,
-      body: Stack(
+      body: KeyboardInsetPadding(child: Stack(
         children: [
           Column(
             children: [
@@ -335,7 +337,7 @@ class _AddLocalConveyenceState extends ConsumerState<AddLocalConveyence> {
               ),
             ),
         ],
-      ),
+      )),
     );
   }
 }

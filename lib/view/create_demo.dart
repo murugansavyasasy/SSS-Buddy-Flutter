@@ -11,6 +11,7 @@ import '../components/common_dialog.dart';
 import '../components/toolbar_layout.dart';
 import '../viewModel/login_view_model.dart';
 import 'dashboard.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 class CreateDemo extends ConsumerStatefulWidget {
   const CreateDemo({super.key});
@@ -159,9 +160,9 @@ class _CreateDemoState extends ConsumerState<CreateDemo> {
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        resizeToAvoidBottomInset: true,
+        resizeToAvoidBottomInset: false,
         backgroundColor: AppColors.primary,
-        body: Column(
+        body: KeyboardInsetPadding(child: Column(
           children: [
             const ToolbarLayout(title: "Create Demo", navigateTo: Dashboard()),
             Expanded(
@@ -270,7 +271,7 @@ class _CreateDemoState extends ConsumerState<CreateDemo> {
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }

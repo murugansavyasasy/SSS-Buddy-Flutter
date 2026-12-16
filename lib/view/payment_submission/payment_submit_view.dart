@@ -13,6 +13,7 @@ import '../../auth/model/PaymentSubmissionModel.dart';
 import '../../components/master_detail.dart';
 import '../../viewModel/payment_submission_viewmodel.dart';
 import 'widget/payment_common.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 /// Submit payment in four steps: Schools → Invoices (with TDS) → Proofs (AI
 /// reads each; one proof per payment when paid in parts) → Check details. One payment can cover several invoices of one
@@ -642,8 +643,9 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
       },
       child: PsTheme(
         child: Scaffold(
+          resizeToAvoidBottomInset: false, // KeyboardInsetPadding handles it
           backgroundColor: psPageBg,
-          body: Column(
+          body: KeyboardInsetPadding(child: Column(
             children: [
               PsHeader(
                 title: 'Submit payment',
@@ -680,7 +682,7 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
               ),
               ?_bottomBar(),
             ],
-          ),
+          )),
         ),
       ),
     );

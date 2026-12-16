@@ -8,6 +8,7 @@ import '../Components/CustomButton.dart';
 import '../viewModel/login_view_model.dart';
 import 'login.dart';
 import '../components/form_width.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 class ResetPasswordScreen extends ConsumerStatefulWidget {
   final String empId;
@@ -278,9 +279,9 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        resizeToAvoidBottomInset: true,
+        resizeToAvoidBottomInset: false,
         backgroundColor: AppColors.primary,
-        body: Column(
+        body: KeyboardInsetPadding(child: Column(
           children: [
             const ToolbarLayout(
               title: "Reset Password",
@@ -387,7 +388,7 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }

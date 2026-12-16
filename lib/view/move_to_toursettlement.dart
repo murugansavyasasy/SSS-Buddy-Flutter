@@ -16,6 +16,7 @@ import '../viewModel/advance_tour_detail_viewmodel.dart';
 import '../viewModel/movetosettlement_viewmodal.dart';
 import 'advance_tour_expense.dart';
 import '../components/form_width.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 class MoveToToursettlement extends ConsumerStatefulWidget {
   final Advancetourexpensemodel item;
@@ -387,8 +388,9 @@ class _MoveToToursettlementState extends ConsumerState<MoveToToursettlement> {
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
+        resizeToAvoidBottomInset: false, // KeyboardInsetPadding handles it
         backgroundColor: AppColors.primary,
-        body: Column(
+        body: KeyboardInsetPadding(child: Column(
           children: [
             ToolbarLayout(
               title: "Move To Settlement",
@@ -412,7 +414,7 @@ class _MoveToToursettlementState extends ConsumerState<MoveToToursettlement> {
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }

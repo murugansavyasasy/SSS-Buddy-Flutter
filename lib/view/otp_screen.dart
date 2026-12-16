@@ -7,6 +7,7 @@ import '../utils/routes/routes_name.dart';
 import '../Components/toolbar_layout.dart';
 import '../viewModel/login_view_model.dart';
 import '../components/form_width.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
   final String empId;
@@ -298,8 +299,9 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final canResend = _seconds == 0 && !_isResending;
 
     return Scaffold(
+      resizeToAvoidBottomInset: false, // KeyboardInsetPadding handles it
       backgroundColor: Colors.white,
-      body: Column(
+      body: KeyboardInsetPadding(child: Column(
         children: [
           // MARK: - Toolbar
 
@@ -563,7 +565,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }
