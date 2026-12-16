@@ -19,7 +19,8 @@ class TodayVisitPage extends ConsumerStatefulWidget {
   ConsumerState<TodayVisitPage> createState() => _TodayVisitPageState();
 }
 
-class _TodayVisitPageState extends ConsumerState<TodayVisitPage> {
+class _TodayVisitPageState extends ConsumerState<TodayVisitPage>
+    with WidgetsBindingObserver {
   bool isTripStarted = false;
   bool isStartingTrip = false;
   bool isLoadingTrip = true;
@@ -64,6 +65,7 @@ class _TodayVisitPageState extends ConsumerState<TodayVisitPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     dateController.text = _formattedToday();
     _initTripState();
   }
@@ -334,8 +336,19 @@ class _TodayVisitPageState extends ConsumerState<TodayVisitPage> {
     });
   }
 
+  // Samsung keyboards can leave a stale bottom inset when the app goes to the
+  // background with a field focused; drop focus so the keyboard really closes.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive) {
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
+  }
+
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _midnightTimer?.cancel();
     dateController.dispose();
     schoolController.dispose();
@@ -353,6 +366,9 @@ class _TodayVisitPageState extends ConsumerState<TodayVisitPage> {
       children: [
     Scaffold(
       backgroundColor: AppColors.primary,
+      // Don't shrink the body for the keyboard: a stale inset (Samsung) left
+      // half the screen empty. The form scrolls above the keyboard instead.
+      resizeToAvoidBottomInset: false,
       body: Column(
         children: [
           ToolbarLayout(
@@ -375,8 +391,11 @@ class _TodayVisitPageState extends ConsumerState<TodayVisitPage> {
 
                   Expanded(
                     child: SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(formSidePadding(context, 20),
-                          0, formSidePadding(context, 20), 20),
+                      padding: EdgeInsets.fromLTRB(
+                          formSidePadding(context, 20),
+                          0,
+                          formSidePadding(context, 20),
+                          20 + MediaQuery.viewInsetsOf(context).bottom),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
