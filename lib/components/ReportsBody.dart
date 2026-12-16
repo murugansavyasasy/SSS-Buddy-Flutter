@@ -5,6 +5,7 @@ import 'package:sssbuddy/components/CustomDropdown.dart';
 
 import '../Values/Colors/app_colors.dart';
 import '../auth/model/OverallTripDetailsModel.dart';
+import '../auth/model/SchoolVisitModel.dart';
 import '../provider/app_providers.dart';
 import '../view/TripExcelExporter.dart';
 import '../viewModel/overall_trip_viewmodel.dart';
@@ -14,10 +15,12 @@ import 'MemberDropdown.dart';
 import 'MonthDropdown.dart';
 import 'ResponsiveCardList.dart';
 import 'TodayEntryBar.dart';
+import 'team_km_export_dialog.dart';
 import 'TripCard.dart';
 import 'TripRouteMap.dart';
 import '../auth/model/ReportingMembersModel.dart';
 import '../view/root_tracker.dart';
+import '../view/school_visits_report_view.dart';
 import '../viewModel/reports_layout_viewmodel.dart';
 
 class ReportsBody extends ConsumerStatefulWidget {
@@ -31,7 +34,6 @@ class ReportsBody extends ConsumerStatefulWidget {
 }
 
 class _ReportsBodyState extends ConsumerState<ReportsBody> {
-
   // Currently expanded trip
   int? expandedTripId;
 
@@ -81,14 +83,13 @@ class _ReportsBodyState extends ConsumerState<ReportsBody> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Export failed: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Export failed: $e')));
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
   }
-
 
   /// Month / date filtering and day-wise grouping of the loaded trips.
   _MonthView _computeView(List<Overalltripdetailsmodel> allTrips) {
@@ -128,7 +129,8 @@ class _ReportsBodyState extends ConsumerState<ReportsBody> {
 
     // Only honour the date filter when it falls inside the selected month
     // and is not in the future.
-    final DateTime? activeDate = (_selectedDate != null &&
+    final DateTime? activeDate =
+        (_selectedDate != null &&
             _selectedDate!.year == selected.year &&
             _selectedDate!.month == selected.month &&
             _selectedDate!.day <= lastDay)
@@ -148,11 +150,14 @@ class _ReportsBodyState extends ConsumerState<ReportsBody> {
     final displayTrips = activeDate != null
         ? (tripsByDay[activeDate.day] ?? const <Overalltripdetailsmodel>[])
         : filtered;
-    final displayKm =
-        displayTrips.fold<double>(0, (sum, t) => sum + t.totalDistanceKm);
+    final displayKm = displayTrips.fold<double>(
+      0,
+      (sum, t) => sum + t.totalDistanceKm,
+    );
 
-    final daysWithEntry =
-        isFutureMonth ? 0 : days.where((d) => tripsByDay[d]?.isNotEmpty ?? false).length;
+    final daysWithEntry = isFutureMonth
+        ? 0
+        : days.where((d) => tripsByDay[d]?.isNotEmpty ?? false).length;
 
     return _MonthView(
       months: months,
@@ -195,11 +200,22 @@ class _ReportsBodyState extends ConsumerState<ReportsBody> {
         'Error loading members: $e',
         style: const TextStyle(color: Colors.red),
       ),
-      data: (members) => MemberDropdown(
-        members: members,
-        selected: selectedMember,
-        onChanged: _onMemberChanged,
-      ),
+      data: (members) {
+        final dropdown = MemberDropdown(
+          members: members,
+          selected: selectedMember,
+          onChanged: _onMemberChanged,
+        );
+        // Team export only makes sense for someone with a team.
+        if (members.length < 2) return dropdown;
+        return Row(
+          children: [
+            Expanded(child: dropdown),
+            const SizedBox(width: 10),
+            const TeamKmExportButton(),
+          ],
+        );
+      },
     );
   }
 
@@ -226,8 +242,11 @@ class _ReportsBodyState extends ConsumerState<ReportsBody> {
           selectedDate: v.activeDate,
           onPick: () async {
             final firstDate = DateTime(v.selected.year, v.selected.month, 1);
-            final lastDate =
-                DateTime(v.selected.year, v.selected.month, v.lastDay);
+            final lastDate = DateTime(
+              v.selected.year,
+              v.selected.month,
+              v.lastDay,
+            );
             final picked = await showDatePicker(
               context: context,
               initialDate: v.activeDate ?? lastDate,
@@ -252,12 +271,37 @@ class _ReportsBodyState extends ConsumerState<ReportsBody> {
     );
   }
 
-  Widget _summaryCard(_MonthView v) => _TotalDistanceCard(
+  Widget _summaryCard(_MonthView v, {bool showDays = false}) =>
+      _TotalDistanceCard(
         month: v.selected,
         date: v.activeDate,
         totalKm: v.displayKm,
         tripCount: v.displayTrips.length,
+        daysWithEntry: showDays && !v.isFutureMonth && v.activeDate == null
+            ? v.daysWithEntry
+            : null,
+        daysWithoutEntry: v.daysWithoutEntry,
       );
+
+  /// Opens the month's school-wise visit report (whole month only).
+  Widget? _schoolVisitsCard(_MonthView v, Reportingmembersmodel? member) {
+    if (v.isFutureMonth || v.activeDate != null || member == null) return null;
+    final groups = SchoolVisitGroup.forMonth(v.displayTrips, v.selected);
+    if (groups.isEmpty) return null;
+    return _SchoolVisitsCard(
+      repeated: groups.where((g) => g.isRepeat).length,
+      schools: groups.length,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => SchoolVisitsReportView(
+            memberName: member.membername,
+            month: v.selected,
+            groups: groups,
+          ),
+        ),
+      ),
+    );
+  }
 
   /// Header + route map (date filter) + trips (or "no entry") for one day.
   Widget _dayItem(
@@ -291,6 +335,16 @@ class _ReportsBodyState extends ConsumerState<ReportsBody> {
                   color: Colors.grey.shade700,
                 ),
               ),
+              const Spacer(),
+              if (dayTrips.isNotEmpty)
+                Text(
+                  '${dayTrips.fold<double>(0, (a, t) => a + t.totalDistanceKm).toStringAsFixed(2)} Km',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
             ],
           ),
         ),
@@ -324,8 +378,9 @@ class _ReportsBodyState extends ConsumerState<ReportsBody> {
               ),
               onExpand: () {
                 setState(() {
-                  expandedTripId =
-                      expandedTripId == trip.trip_id ? null : trip.trip_id;
+                  expandedTripId = expandedTripId == trip.trip_id
+                      ? null
+                      : trip.trip_id;
                 });
               },
             ),
@@ -336,10 +391,7 @@ class _ReportsBodyState extends ConsumerState<ReportsBody> {
 
   /// iPad day-wise list: the month view is a two-column grid of days; a
   /// single picked date stays one wide column with a taller map.
-  Widget _wideDayList(
-    _MonthView v,
-    Reportingmembersmodel? selectedMember,
-  ) {
+  Widget _wideDayList(_MonthView v, Reportingmembersmodel? selectedMember) {
     if (v.isFutureMonth) {
       return const EmptyState(
         message: 'No entry found for the selected month.',
@@ -500,8 +552,15 @@ class _ReportsBodyState extends ConsumerState<ReportsBody> {
           ),
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            sliver: SliverToBoxAdapter(child: _summaryCard(view)),
+            sliver: SliverToBoxAdapter(
+              child: _summaryCard(view, showDays: true),
+            ),
           ),
+          if (_schoolVisitsCard(view, selectedMember) case final card?)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              sliver: SliverToBoxAdapter(child: card),
+            ),
           // TRIP LIST
           if (view.isFutureMonth)
             const SliverFillRemaining(
@@ -533,7 +592,8 @@ class _ReportsBodyState extends ConsumerState<ReportsBody> {
     AsyncValue<List<Overalltripdetailsmodel>> tripsAsync,
   ) {
     final panelWidth = (constraints.maxWidth * 0.34).clamp(300.0, 400.0);
-    final view = (selectedMember != null &&
+    final view =
+        (selectedMember != null &&
             tripsAsync.hasValue &&
             !tripsAsync.isLoading &&
             tripsAsync.value!.isNotEmpty)
@@ -553,9 +613,7 @@ class _ReportsBodyState extends ConsumerState<ReportsBody> {
             width: panelWidth,
             decoration: BoxDecoration(
               color: const Color(0xFFF5F6FA),
-              border: Border(
-                right: BorderSide(color: Colors.grey.shade200),
-              ),
+              border: Border(right: BorderSide(color: Colors.grey.shade200)),
             ),
             child: ListView(
               padding: const EdgeInsets.only(top: 16, bottom: 24),
@@ -578,6 +636,14 @@ class _ReportsBodyState extends ConsumerState<ReportsBody> {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: _summaryCard(view),
                   ),
+                  if (_schoolVisitsCard(view, selectedMember)
+                      case final card?) ...[
+                    const SizedBox(height: 12),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: card,
+                    ),
+                  ],
                   if (!view.isFutureMonth && view.activeDate == null) ...[
                     const SizedBox(height: 12),
                     Padding(
@@ -741,11 +807,17 @@ class _TotalDistanceCard extends StatelessWidget {
   final double totalKm;
   final int tripCount;
 
+  /// Shown as a bottom line when set (whole month on a phone).
+  final int? daysWithEntry;
+  final int daysWithoutEntry;
+
   const _TotalDistanceCard({
     required this.month,
     this.date,
     required this.totalKm,
     required this.tripCount,
+    this.daysWithEntry,
+    this.daysWithoutEntry = 0,
   });
 
   @override
@@ -760,63 +832,182 @@ class _TotalDistanceCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [
-            AppColors.primary,
-            AppColors.primary.withOpacity(0.75),
-          ],
+          colors: [AppColors.primary, AppColors.primary.withOpacity(0.75)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(14),
       ),
-      child: Row(
+      child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.route_rounded,
-              color: Colors.white,
-              size: 22,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Total Distance • $label',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  '${totalKm.toStringAsFixed(2)} Km',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                  ),
+                child: const Icon(
+                  Icons.route_rounded,
+                  color: Colors.white,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Total Distance • $label',
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${totalKm.toStringAsFixed(2)} Km',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Text(
+                '$tripCount ${tripCount == 1 ? 'trip' : 'trips'}',
+                style: const TextStyle(
+                  color: Colors.white70,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+          if (daysWithEntry != null) ...[
+            const SizedBox(height: 12),
+            Container(height: 1, color: Colors.white.withOpacity(0.2)),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                _DayCount(
+                  icon: Icons.event_available_rounded,
+                  text:
+                      '$daysWithEntry ${daysWithEntry == 1 ? 'day' : 'days'} with entry',
+                ),
+                const SizedBox(width: 16),
+                _DayCount(
+                  icon: Icons.event_busy_rounded,
+                  text: '$daysWithoutEntry no entry',
                 ),
               ],
             ),
-          ),
-          Text(
-            '$tripCount ${tripCount == 1 ? 'trip' : 'trips'}',
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 12,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// Icon + text on the blue summary card.
+class _DayCount extends StatelessWidget {
+  final IconData icon;
+  final String text;
+
+  const _DayCount({required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 16, color: Colors.white70),
+      const SizedBox(width: 5),
+      Text(
+        text,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ],
+  );
+}
+
+/// Reports: how many schools the member visited more than once this month;
+/// opens [SchoolVisitsReportView].
+class _SchoolVisitsCard extends StatelessWidget {
+  final int repeated;
+  final int schools;
+  final VoidCallback onTap;
+
+  const _SchoolVisitsCard({
+    required this.repeated,
+    required this.schools,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final alert = repeated > 0;
+    final color = alert ? AppColors.danger : AppColors.success;
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.school_outlined, color: color, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'School visits',
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      alert
+                          ? '$repeated of $schools ${schools == 1 ? 'school' : 'schools'} visited more than once'
+                          : '$schools ${schools == 1 ? 'school' : 'schools'}, each visited once',
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: alert ? AppColors.danger : AppColors.subtle,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded, color: AppColors.subtle),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -831,28 +1022,20 @@ class _NoEntryTile extends StatelessWidget {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.symmetric(
-        horizontal: 14,
-        vertical: 14,
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
       decoration: BoxDecoration(
-        color: Colors.red.shade50,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.red.shade200),
+        color: Colors.red.shade50.withOpacity(0.7),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
         children: [
-          Icon(
-            Icons.event_busy_outlined,
-            size: 18,
-            color: Colors.red.shade400,
-          ),
-          const SizedBox(width: 10),
+          Icon(Icons.event_busy_outlined, size: 16, color: Colors.red.shade300),
+          const SizedBox(width: 8),
           Text(
             'No entry for the day',
             style: TextStyle(
-              color: Colors.red.shade600,
-              fontSize: 13,
+              color: Colors.red.shade400,
+              fontSize: 12.5,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -905,9 +1088,7 @@ class _DateFilterButton extends StatelessWidget {
             ),
             const SizedBox(width: 6),
             Text(
-              hasDate
-                  ? DateFormat('dd MMM').format(selectedDate!)
-                  : 'Date',
+              hasDate ? DateFormat('dd MMM').format(selectedDate!) : 'Date',
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -940,10 +1121,7 @@ class _ExportButton extends StatelessWidget {
   final bool loading;
   final VoidCallback? onTap;
 
-  const _ExportButton({
-    required this.loading,
-    required this.onTap,
-  });
+  const _ExportButton({required this.loading, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -958,24 +1136,22 @@ class _ExportButton extends StatelessWidget {
           height: 40,
           width: 40,
           decoration: BoxDecoration(
-            color: onTap == null
-                ? Colors.grey.shade300
-                : AppColors.primary,
+            color: onTap == null ? Colors.grey.shade300 : AppColors.primary,
             borderRadius: BorderRadius.circular(10),
           ),
           child: loading
               ? const Padding(
-            padding: EdgeInsets.all(10),
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: Colors.white,
-            ),
-          )
+                  padding: EdgeInsets.all(10),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
               : const Icon(
-            Icons.download_rounded,
-            color: Colors.white,
-            size: 20,
-          ),
+                  Icons.download_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
         ),
       ),
     );
@@ -1003,10 +1179,8 @@ class _DayRouteMapCard extends StatelessWidget {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => RootTrackerScreen(
-          initialMember: member,
-          initialDate: date,
-        ),
+        builder: (_) =>
+            RootTrackerScreen(initialMember: member, initialDate: date),
       ),
     );
   }
@@ -1025,8 +1199,7 @@ class _DayRouteMapCard extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(2, 0, 2, 8),
             child: Row(
               children: [
-                Icon(Icons.route_rounded,
-                    size: 15, color: AppColors.primary),
+                Icon(Icons.route_rounded, size: 15, color: AppColors.primary),
                 const SizedBox(width: 6),
                 Text(
                   'Route map',

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sssbuddy/components/toolbar_layout.dart';
+import 'package:sssbuddy/components/master_detail.dart';
 import 'package:sssbuddy/view/ManagementInfo/widget/school_header.dart';
 import 'package:sssbuddy/view/school_listview.dart';
 import '../../Values/Colors/app_colors.dart';
@@ -101,8 +102,9 @@ class _ManagementInfoScreenState extends ConsumerState<ManagementInfo> {
                           ),
                         )
                             : ResponsiveCardList(
-                          padding:
-                          const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                          // iPad: wider margin; the card grid keeps the full width.
+                          padding: EdgeInsets.fromLTRB(
+                              sidePadding(context), 8, sidePadding(context), 16),
                           itemCount: members.length,
                           spacing: 12,
                           itemBuilder: (context, index) => MemberCard(

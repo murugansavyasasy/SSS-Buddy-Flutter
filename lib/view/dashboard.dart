@@ -11,13 +11,14 @@ import '../components/app_motion.dart';
 import '../components/dashboard_tile.dart';
 import '../components/menu_icon_style.dart';
 import '../components/glass_card.dart';
-import '../components/upcoming_demo_card.dart';
-import 'leaderboard/widget/dashboard_leaderboard.dart';
+import '../components/master_detail.dart';
+import '../components/month_collection_card.dart';
+import 'collections/widget/home_leaderboard_card.dart';
 import '../utils/routes/routes_name.dart';
 import '../core/notifications/local_notifications.dart';
 import '../viewModel/chat_viewmodel.dart';
 import '../viewModel/followup_viewmodel.dart';
-import '../viewModel/demolist_view_model.dart';
+import '../viewModel/collections_viewmodel.dart';
 import '../viewModel/login_view_model.dart';
 import '../viewModel/schoollist_view_model.dart';
 
@@ -68,7 +69,6 @@ class Dashboard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final demoState = ref.watch(demoviewProvider);
     final schoolStats = ref.watch(schoolStatsProvider);
     final loginData = ref.watch(loginProvider);
     final chatUnread = ref.watch(chatUnreadTotalProvider);
@@ -142,14 +142,19 @@ class Dashboard extends ConsumerWidget {
                   HapticFeedback.mediumImpact();
                   await Future.wait([
                     ref.refresh(schoolStatsProvider.future),
-                    ref.refresh(demoviewProvider.future),
+                    ref.refresh(monthCollectionProvider.future),
                   ]).catchError((_) => <Object>[]);
                 },
                 child: SingleChildScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 // Keep the last menu row above the Android navigation bar.
+                // iPad: centred column up to 960 wide (4 menu columns on a
+                // large iPad, 3 on mini) so tiles don't stretch.
                 padding: EdgeInsets.fromLTRB(
-                    16, 20, 16, 16 + MediaQuery.paddingOf(context).bottom),
+                    pageSide(context, maxWidth: 960),
+                    20,
+                    pageSide(context, maxWidth: 960),
+                    16 + MediaQuery.paddingOf(context).bottom),
 
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,106 +326,8 @@ class Dashboard extends ConsumerWidget {
 
                     const SizedBox(height: 20),
 
-                    AppEntrance(
-                      index: 3,
-                      delay: const Duration(milliseconds: 120),
-                      child: Row(
-                      children: [
-                        const Text(
-                          "Recent Demo",
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w600,
-                            color: HomeGlass.ink,
-                          ),
-                        ),
-                        const Spacer(),
-                        GlassPill(
-                          light: true,
-                          onTap: () {
-                            Navigator.pushNamed(
-                              context,
-                              RoutesName.demolistview,
-                            );
-                          },
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                "View all",
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: HomeGlass.ink,
-                                ),
-                              ),
-                              SizedBox(width: 4),
-                              Icon(Icons.chevron_right_rounded,
-                                  size: 17, color: HomeGlass.ink),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    ),
-
-                    const SizedBox(height: 12),
-                    SizedBox(
-                      height: 84,
-                      child: demoState.when(
-                        loading: () =>
-                        const Center(
-                            child: CircularProgressIndicator(color: HomeGlass.ink)),
-
-                        error: (e, _) => Center(
-                            child: Text(e.toString(),
-                                style: TextStyle(color: HomeGlass.muted))),
-
-                        data: (demos) {
-                          if (demos.isEmpty) {
-                            return const Center(
-                              child: Text("No demo list found",
-                                  style: TextStyle(color: Color(0xFF6B7280))),
-                            );
-                          }
-
-                          final limitedList = demos.take(5).toList();
-
-                          return ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            clipBehavior: Clip.none,
-                            itemCount: limitedList.length,
-                            separatorBuilder: (_, __) =>
-                            const SizedBox(width: 12),
-                            itemBuilder: (context, index) {
-                              final demo = limitedList[index];
-
-                              return AppEntrance(
-                                index: index,
-                                step: const Duration(milliseconds: 80),
-                                delay: const Duration(milliseconds: 250),
-                                offsetX: 56,
-                                offsetY: 0,
-                                child: UpcomingDemoCard(
-                                demoId: demo.demoId.toString(),
-                                schoolName: demo.schoolName,
-                                principalNumber: demo.principalNumber,
-                                onTap: () {
-                                  Navigator.pushNamed(
-                                      context,
-                                      RoutesName.recordvoice,arguments: demo
-                                  );
-                                },
-                              ),
-                              );
-                            },
-                          );
-                        },
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
+                    /// THIS MONTH: billing + collection (hidden when both are zero).
+                    const MonthCollectionSection(),
 
                     /// LEADERBOARD (this month: top 3 + my rank) — hidden for now.
                     if (_showLeaderboardCard) ...[
@@ -556,10 +463,16 @@ class Dashboard extends ConsumerWidget {
                                   Navigator.pushNamed(context, RoutesName.followups);
                                   break;
                                 case 22:
-                                  Navigator.pushNamed(context, RoutesName.leaderboard);
+                                  Navigator.pushNamed(context, RoutesName.collections);
                                   break;
                                 case 23:
                                   Navigator.pushNamed(context, RoutesName.exhibitions);
+                                  break;
+                                case 25:
+                                  Navigator.pushNamed(context, RoutesName.paymentSubmissions);
+                                  break;
+                                case 27:
+                                  Navigator.pushNamed(context, RoutesName.revenueTracker);
                                   break;
 
                               }

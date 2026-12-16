@@ -10,6 +10,7 @@ import '../components/POHeaderCard.dart';
 import '../components/PricingSection.dart';
 import '../components/SummarySection.dart';
 import '../components/ValiditySection.dart';
+import '../components/master_detail.dart';
 import '../components/toolbar_layout.dart';
 import '../view/customer_list_view.dart';
 import '../viewModel/po_preview_viewmodel.dart';
@@ -58,7 +59,10 @@ class _POPreviewViewState extends ConsumerState<POPreviewView> {
                   }
                   return SingleChildScrollView(
                     padding: EdgeInsets.fromLTRB(
-                        14, 14, 14, 14 + MediaQuery.paddingOf(context).bottom),
+                        isTablet(context) ? pageSide(context) : 14,
+                        14,
+                        isTablet(context) ? pageSide(context) : 14,
+                        14 + MediaQuery.paddingOf(context).bottom),
                     child: POPreviewBody(po: data.first),
                   );
                 },

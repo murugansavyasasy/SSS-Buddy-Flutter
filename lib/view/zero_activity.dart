@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/model/ZeroActivityModel.dart';
 import '../components/toolbar_layout.dart';
+import '../components/master_detail.dart';
 import '../viewModel/zeroactivity_viewmodal.dart';
 
 class ZeroActivityScreen extends ConsumerStatefulWidget {
@@ -100,10 +101,11 @@ class _ZeroActivityScreenState
 
                   return ResponsiveCardList(
                     spacing: 0,
-                    padding: const EdgeInsets.fromLTRB(
-                      16,
+                    // iPad: wider margin; the card grid keeps the full width.
+                    padding: EdgeInsets.fromLTRB(
+                      sidePadding(context),
                       18,
-                      16,
+                      sidePadding(context),
                       20,
                     ),
                     itemCount: list.length,

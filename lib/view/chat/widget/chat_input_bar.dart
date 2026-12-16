@@ -7,6 +7,7 @@ import 'package:record/record.dart';
 import 'package:sssbuddy/core/audio/voice_audio.dart';
 
 import '../../../Values/Colors/app_colors.dart';
+import '../../../components/master_detail.dart';
 import 'chat_common.dart';
 
 enum ChatAttachment { camera, gallery, document }
@@ -110,6 +111,7 @@ class _ChatInputBarState extends State<ChatInputBar> {
   void _showAttachSheet() {
     showModalBottomSheet(
       context: context,
+      constraints: const BoxConstraints(maxWidth: 640),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -162,7 +164,10 @@ class _ChatInputBarState extends State<ChatInputBar> {
     return Container(
       color: Colors.white,
       padding: EdgeInsets.fromLTRB(
-          8, 8, 8, 8 + MediaQuery.of(context).padding.bottom),
+          isTablet(context) ? pageSide(context) : 8,
+          8,
+          isTablet(context) ? pageSide(context) : 8,
+          8 + MediaQuery.of(context).padding.bottom),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [

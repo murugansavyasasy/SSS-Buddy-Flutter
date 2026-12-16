@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:latlong2/latlong.dart' show Distance, LatLng, LengthUnit;
 import 'package:vector_map_tiles/vector_map_tiles.dart'
     show Style, VectorTileLayer, VectorTileLayerMode;
@@ -92,6 +93,8 @@ List<RouteStop> buildRouteStops(List<Overalltripdetailsmodel> trips) {
         title: (v.school_name ?? '').trim().isEmpty
             ? 'Visit $visitNo'
             : v.school_name!.trim(),
+        time: v.visit_time?.trim(),
+        at: v.visitDateTime,
         details: [
           if ((v.person_name ?? '').trim().isNotEmpty) 'Met: ${v.person_name}',
           if ((v.reason_of_visit ?? '').trim().isNotEmpty)
@@ -115,14 +118,36 @@ List<RouteStop> buildRouteStops(List<Overalltripdetailsmodel> trips) {
   return stops;
 }
 
-/// True when [s] is a trip END within [meters] of any trip START pin, e.g.
-/// a member who starts and ends the day at home. Such pins are nudged aside
-/// on the map so the home flag is not hidden under the END pin.
-bool endSitsOnStart(RouteStop s, List<RouteStop> stops, {double meters = 40}) {
-  if (s.kind != StopKind.end) return false;
+/// Pins closer than [meters] to each other would hide one another: two
+/// visits to the same school, a trip that ends at home, etc. For each stop
+/// (same order as [stops]) returns its slot in that spot's row: 0 when the
+/// pin is alone, otherwise spread around the spot in stop order
+/// (-0.5, 0.5 for two pins; -1, 0, 1 for three…), so the map shows as many
+/// pins as there are records.
+List<double> pinSlots(List<RouteStop> stops, {double meters = 40}) {
   const d = Distance();
-  return stops.any((o) =>
-      o.kind == StopKind.start && d.as(LengthUnit.Meter, o.point, s.point) <= meters);
+  final anchors = <LatLng>[];
+  final group = <int>[];
+  for (final s in stops) {
+    var g = anchors.indexWhere(
+        (a) => d.as(LengthUnit.Meter, a, s.point) <= meters);
+    if (g < 0) {
+      anchors.add(s.point);
+      g = anchors.length - 1;
+    }
+    group.add(g);
+  }
+  final size = List<int>.filled(anchors.length, 0);
+  for (final g in group) {
+    size[g]++;
+  }
+  final seen = List<int>.filled(anchors.length, 0);
+  final slots = <double>[];
+  for (final g in group) {
+    slots.add(seen[g] - (size[g] - 1) / 2);
+    seen[g]++;
+  }
+  return slots;
 }
 
 /// For each stop (in order), the index of the nearest point on [line],
@@ -243,6 +268,7 @@ class TripRouteMapState extends State<TripRouteMap> {
   final MapController _map = MapController();
   bool _ready = false;
   List<RouteStop> _stops = [];
+  List<double> _slots = []; // side-by-side slot of each pin, see pinSlots
   String _stopsKey = '';
   List<LatLng>? _road;
   bool _routing = false;
@@ -278,6 +304,7 @@ class TripRouteMapState extends State<TripRouteMap> {
         .join('|');
     if (key == _stopsKey) return;
     _stops = stops;
+    _slots = pinSlots(stops);
     _stopsKey = key;
     _road = null;
     _routing = false;
@@ -507,20 +534,36 @@ class TripRouteMapState extends State<TripRouteMap> {
 
   Marker _pinMarker(RouteStop s) {
     final color = _stopColor(s);
+    // Full map: the record's time sits in a chip above its pin.
+    final time = widget.compact || s.at == null ? null : stopTimeLabel(s.at!);
+    final width = time == null ? 34.0 : 64.0;
     return Marker(
       point: s.point,
-      width: 34,
-      height: 46,
-      // Pin tip sits on the lat/long; an END on top of the home flag leans
-      // right so both pins stay visible and tappable.
-      alignment: endSitsOnStart(s, _stops)
-          ? const Alignment(1.6, -1)
-          : Alignment.topCenter,
+      width: width,
+      height: time == null ? 46 : 68,
+      // Pin tip sits on the lat/long. Pins sharing a spot (two visits to
+      // one school, END at the home START…) stand side by side in stop
+      // order so every record keeps its own visible, tappable pin
+      // (x offset scales with width: ~70 px apart with time chips, 37 without).
+      alignment: Alignment(_slotOf(s) * 2.2, -1),
       child: GestureDetector(
         onTap: widget.compact ? widget.onTap : () => _showStop(s, color),
-        child: _Pin(color: color, label: s.label, icon: _stopIcon(s)),
+        child: time == null
+            ? _Pin(color: color, label: s.label, icon: _stopIcon(s))
+            : Column(
+                children: [
+                  _TimeChip(text: time, color: color),
+                  const SizedBox(height: 2),
+                  _Pin(color: color, label: s.label, icon: _stopIcon(s)),
+                ],
+              ),
       ),
     );
+  }
+
+  double _slotOf(RouteStop s) {
+    final i = _stops.indexOf(s);
+    return i >= 0 && i < _slots.length ? _slots[i] : 0;
   }
 
   Future<String> _addressFor(LatLng p) {
@@ -600,11 +643,25 @@ class TripRouteMapState extends State<TripRouteMap> {
                     Text(s.title,
                         style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.w700)),
-                    if ((s.time ?? '').isNotEmpty) ...[
+                    if (s.at != null || (s.time ?? '').isNotEmpty) ...[
                       const SizedBox(height: 4),
-                      Text(s.time!,
-                          style: TextStyle(
-                              fontSize: 13, color: Colors.grey.shade600)),
+                      Row(
+                        children: [
+                          Icon(Icons.schedule_rounded,
+                              size: 15, color: Colors.grey.shade600),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              s.at != null
+                                  ? '${s.kind == StopKind.visit ? 'Recorded at' : 'At'} '
+                                      '${DateFormat('h:mm a · d MMM yyyy').format(s.at!)}'
+                                  : s.time!,
+                              style: TextStyle(
+                                  fontSize: 13, color: Colors.grey.shade700),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                     for (final d in s.details) ...[
                       const SizedBox(height: 4),
@@ -779,6 +836,38 @@ class TripRouteMapState extends State<TripRouteMap> {
 // ─────────────────────────────────────────────
 // Pin widgets
 // ─────────────────────────────────────────────
+
+/// "10:42 AM": the time shown above a pin on the full map.
+String stopTimeLabel(DateTime at) => DateFormat('h:mm a').format(at);
+
+/// Small white chip with a pin's time, outlined in the pin colour.
+class _TimeChip extends StatelessWidget {
+  final String text;
+  final Color color;
+  const _TimeChip({required this.text, required this.color});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        height: 20,
+        padding: const EdgeInsets.symmetric(horizontal: 5),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: color, width: 1.2),
+          boxShadow: const [
+            BoxShadow(color: Color(0x33000000), blurRadius: 3, offset: Offset(0, 1)),
+          ],
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(text,
+              maxLines: 1,
+              style: TextStyle(
+                  fontSize: 10.5, fontWeight: FontWeight.w800, color: color)),
+        ),
+      );
+}
 
 class _Pin extends StatelessWidget {
   final Color color;

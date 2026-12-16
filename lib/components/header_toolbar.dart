@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sssbuddy/Values/Colors/app_colors.dart';
 import 'package:sssbuddy/main.dart';
 import 'glass_card.dart';
+import 'master_detail.dart';
 import '../core/chat/chat_notification_service.dart';
 import '../core/followup/followup_reminders.dart';
 import '../core/storage/secure_storage.dart';
@@ -129,8 +130,9 @@ class HeaderToolbar extends ConsumerWidget {
         decoration: const BoxDecoration(gradient: AppColors.headerGradient),
         padding: EdgeInsets.only(
           top: topPadding + 14,
-          left: 16,
-          right: 16,
+          // iPad: line up with the dashboard's centred 960 column.
+          left: pageSide(context, maxWidth: 960),
+          right: pageSide(context, maxWidth: 960),
           bottom: 22,
         ),
         child: userSession.when(

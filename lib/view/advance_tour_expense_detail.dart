@@ -11,6 +11,7 @@ import '../components/ExpenseCard.dart';
 import '../components/ExpenseItem.dart';
 import '../components/GrandTotalCard.dart';
 import '../components/SectionHeader.dart';
+import '../components/master_detail.dart';
 import '../components/toolbar_layout.dart';
 
 class AdavanceTourExpenseDetail extends ConsumerStatefulWidget {
@@ -118,7 +119,8 @@ class _AdavanceTourExpenseDetailState
     return SingleChildScrollView(
       // Keep the grand total above the Android navigation bar.
       padding: EdgeInsets.fromLTRB(
-          16, 20, 16, 20 + MediaQuery.paddingOf(context).bottom),
+          pageSide(context), 20, pageSide(context),
+          20 + MediaQuery.paddingOf(context).bottom),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

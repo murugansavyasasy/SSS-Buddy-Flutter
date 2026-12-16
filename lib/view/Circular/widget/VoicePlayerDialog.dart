@@ -78,7 +78,10 @@ class _VoicePlayerDialogState extends ConsumerState<VoicePlayerDialog> {
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-      child: Padding(
+      // iPad: don't stretch the player across the whole screen.
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 480),
+        child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -188,6 +191,7 @@ class _VoicePlayerDialogState extends ConsumerState<VoicePlayerDialog> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

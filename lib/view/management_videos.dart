@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../Values/Colors/app_colors.dart';
 import '../auth/model/ManagementVideosModel.dart';
 import '../components/toolbar_layout.dart';
+import '../components/master_detail.dart';
 import '../utils/VimeoPlayerScreen.dart';
 import '../viewModel/management_videos_viewmodel.dart';
 import 'dashboard.dart';
@@ -63,7 +64,9 @@ class ManagementVideos extends ConsumerWidget {
                   loading: () => const AppListSkeleton(),
                   error: (e, _) => AppErrorView(error: e, onRetry: () => ref.invalidate(managementVideosProvider)),
                   data: (videos) => ResponsiveCardList(
-                    padding: const EdgeInsets.all(16),
+                    // iPad: wider margin; the card grid keeps the full width.
+                    padding: EdgeInsets.symmetric(
+                        horizontal: sidePadding(context), vertical: 16),
                     itemCount: videos.length,
                     spacing: 12,
                     itemBuilder: (context, index) {

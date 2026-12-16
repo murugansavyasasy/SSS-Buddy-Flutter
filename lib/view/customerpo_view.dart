@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sssbuddy/view/po_preview_view.dart';
 
 import '../Values/Colors/app_colors.dart';
+import '../components/master_detail.dart';
 import '../components/toolbar_layout.dart';
 import '../auth/model/PO_listModal.dart';
 import '../viewModel/po_list_viewmodal.dart';
@@ -84,7 +85,8 @@ class _CustomerPOViewState extends ConsumerState<CustomerPOView> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                          padding: EdgeInsets.fromLTRB(sidePadding(context), 16,
+                              sidePadding(context), 0),
                           child: _CustomerSummaryCard(
                             companyName: customer.companyName,
                             customerCode: customer.customerCode,
@@ -94,9 +96,10 @@ class _CustomerPOViewState extends ConsumerState<CustomerPOView> {
                           ),
                         ),
                         if (pendingInvoices.isNotEmpty) ...[
-                          const Padding(
-                            padding: EdgeInsets.fromLTRB(16, 16, 16, 8),
-                            child: Text(
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(sidePadding(context),
+                                16, sidePadding(context), 8),
+                            child: const Text(
                               "PENDING INVOICES",
                               style: TextStyle(
                                 fontSize: 11.5,
@@ -110,7 +113,8 @@ class _CustomerPOViewState extends ConsumerState<CustomerPOView> {
                             height: 108,
                             child: ListView.separated(
                               scrollDirection: Axis.horizontal,
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              padding: EdgeInsets.symmetric(
+                                  horizontal: sidePadding(context)),
                               itemCount: pendingInvoices.length,
                               separatorBuilder: (_, __) =>
                               const SizedBox(width: 10),
@@ -123,9 +127,10 @@ class _CustomerPOViewState extends ConsumerState<CustomerPOView> {
                           const SizedBox(height: 4),
                         ],
                         if (pendingInvoices.isNotEmpty)
-                          const Padding(
-                            padding: EdgeInsets.fromLTRB(16, 12, 16, 4),
-                            child: Text(
+                          Padding(
+                            padding: EdgeInsets.fromLTRB(sidePadding(context),
+                                12, sidePadding(context), 4),
+                            child: const Text(
                               "PURCHASE ORDERS",
                               style: TextStyle(
                                 fontSize: 11.5,
@@ -144,7 +149,8 @@ class _CustomerPOViewState extends ConsumerState<CustomerPOView> {
                             ),
                           )
                               : ResponsiveCardList(
-                            padding: const EdgeInsets.all(16),
+                            padding: EdgeInsets.symmetric(
+                                horizontal: sidePadding(context), vertical: 16),
                             itemCount: filteredList.length,
                             itemBuilder: (context, index) {
                               final item = filteredList[index];

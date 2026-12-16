@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../auth/model/TodayVisitModal.dart';
+import '../components/master_detail.dart';
 import '../viewModel/today_visit_viewmodal.dart';
 
 class TodayVisitMapScreen extends ConsumerStatefulWidget {
@@ -93,7 +94,8 @@ class _TodayVisitMapScreenState extends ConsumerState<TodayVisitMapScreen> {
 
   Widget _buildHeader(TodayVisitViewmodel vm) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: EdgeInsets.fromLTRB(
+          sidePadding(context), 14, sidePadding(context), 14),
       color: _darkNavy,
       child: Row(
         children: [
@@ -283,7 +285,10 @@ class _TodayVisitMapScreenState extends ConsumerState<TodayVisitMapScreen> {
       left: 0,
       right: 0,
       child: Container(
-        margin: const EdgeInsets.all(16),
+        // iPad: centre the card over the full-width map.
+        margin: EdgeInsets.symmetric(
+            horizontal: isTablet(context) ? pageSide(context, maxWidth: 560) : 16,
+            vertical: 16),
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
           color: Colors.white,

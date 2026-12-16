@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../Values/Colors/app_colors.dart';
 import '../../auth/model/ChatModels.dart';
+import '../../components/master_detail.dart';
 import '../../core/chat/chat_notification_service.dart';
 import '../../core/chat/chat_service.dart';
 import '../../viewModel/chat_viewmodel.dart';
@@ -207,7 +208,8 @@ class _ChatRoomViewState extends ConsumerState<ChatRoomView> {
             : 'Direct message';
     return Padding(
       padding: EdgeInsets.fromLTRB(
-          16, MediaQuery.of(context).padding.top + 12, 16, 16),
+          pageSide(context), MediaQuery.of(context).padding.top + 12,
+          pageSide(context), 16),
       child: Row(
         children: [
           GestureDetector(
@@ -273,6 +275,7 @@ class _ChatRoomViewState extends ConsumerState<ChatRoomView> {
   void _showMembers(ChatThread thread) {
     showModalBottomSheet(
       context: context,
+      constraints: const BoxConstraints(maxWidth: 640),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -319,7 +322,9 @@ class _ChatRoomViewState extends ConsumerState<ChatRoomView> {
     // messages are newest first; list is reversed so newest sits at bottom.
     return ListView.builder(
       reverse: true,
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+      padding: EdgeInsets.symmetric(
+          horizontal: isTablet(context) ? pageSide(context) : 12,
+          vertical: 12),
       itemCount: messages.length,
       itemBuilder: (context, i) {
         final m = messages[i];

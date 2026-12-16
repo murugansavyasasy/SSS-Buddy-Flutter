@@ -9,6 +9,7 @@ import 'package:sssbuddy/view/Alert/widget/alert_card.dart';
 import '../../Values/Colors/app_colors.dart';
 import '../../components/ComingSoonPage.dart';
 import '../../components/toolbar_layout.dart';
+import '../../components/master_detail.dart';
 import '../../viewModel/alert_viewmodel.dart';
 import '../dashboard.dart';
 import 'package:flutter/material.dart';
@@ -102,7 +103,8 @@ class AlertScreen extends ConsumerWidget {
                       }
 
                       return ResponsiveCardList(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        // iPad: wider margin; the card grid keeps the full width.
+                        padding: EdgeInsets.symmetric(horizontal: sidePadding(context), vertical: 16),
                         itemCount: alerts.length,
                         spacing: 10,
                         itemBuilder: (context, index) {

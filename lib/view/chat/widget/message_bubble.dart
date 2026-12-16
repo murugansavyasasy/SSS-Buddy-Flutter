@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../Values/Colors/app_colors.dart';
 import '../../../auth/model/ChatModels.dart';
+import '../../../components/master_detail.dart';
 import 'chat_common.dart';
 import 'voice_message_bubble.dart';
 
@@ -67,7 +68,13 @@ class MessageBubble extends StatelessWidget {
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.75,
+          // iPad: relative to the centred chat column, not the full screen.
+          maxWidth: (isTablet(context)
+                  ? (MediaQuery.of(context).size.width < 720
+                      ? MediaQuery.of(context).size.width
+                      : 720.0)
+                  : MediaQuery.of(context).size.width) *
+              0.75,
         ),
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 3),

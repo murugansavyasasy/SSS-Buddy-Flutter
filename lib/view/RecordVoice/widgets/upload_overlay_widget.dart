@@ -41,6 +41,8 @@ class UploadOverlayWidget extends StatelessWidget {
       child: Center(
         child: Container(
           margin: const EdgeInsets.symmetric(horizontal: 40),
+          // iPad: keep the card a dialog size instead of stretching wide.
+          constraints: const BoxConstraints(maxWidth: 420),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
           decoration: BoxDecoration(
             color: Colors.white,

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../Values/Colors/app_colors.dart';
 import '../auth/model/DialoutServerModel.dart';
 import '../components/toolbar_layout.dart';
+import '../components/master_detail.dart';
 import '../viewModel/server_status_viewmodel.dart';
 import 'dashboard.dart';
 
@@ -42,7 +43,7 @@ class ServerStatusScreen extends ConsumerWidget {
                 ),
                 child: Column(
                   children: [
-                    _buildProductDropdown(ref),
+                    _buildProductDropdown(context, ref),
                     Expanded(
                       child: RefreshIndicator(
                         onRefresh: () => ref
@@ -55,7 +56,7 @@ class ServerStatusScreen extends ConsumerWidget {
                           error: (e, _) => _buildError(ref, e),
                           data: (servers) => servers.isEmpty
                               ? _buildEmptyState(context)
-                              : _buildList(servers),
+                              : _buildList(context, servers),
                         ),
                       ),
                     ),
@@ -70,12 +71,10 @@ class ServerStatusScreen extends ConsumerWidget {
   }
 
   // 🔽 Product dropdown
-  Widget _buildProductDropdown(WidgetRef ref) {
+  Widget _buildProductDropdown(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(selectedServerProductProvider);
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-      child: Container(
+    final dropdown = Container(
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
           color: const Color(0xFFF5F7FB),
@@ -102,7 +101,22 @@ class ServerStatusScreen extends ConsumerWidget {
             },
           ),
         ),
-      ),
+      );
+
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+          sidePadding(context), 20, sidePadding(context), 0),
+      // iPad: a compact picker lined up with the card grid, not a
+      // full-width bar.
+      child: isTablet(context)
+          ? Align(
+              alignment: Alignment.centerLeft,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: dropdown,
+              ),
+            )
+          : dropdown,
     );
   }
 
@@ -164,10 +178,12 @@ class ServerStatusScreen extends ConsumerWidget {
   }
 
   // 📋 List
-  Widget _buildList(List<DialoutServerModel> list) {
+  Widget _buildList(BuildContext context, List<DialoutServerModel> list) {
     return ResponsiveCardList(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      // iPad: wider margin; the card grid keeps the full width.
+      padding: EdgeInsets.symmetric(
+          horizontal: sidePadding(context), vertical: 16),
       itemCount: list.length,
       spacing: 10,
       itemBuilder: (context, index) => _ServerCard(item: list[index]),

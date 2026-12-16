@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../Values/Colors/app_colors.dart';
 import 'widget/CircularCard.dart';
 import '../../components/toolbar_layout.dart';
+import '../../components/master_detail.dart';
 import '../../viewModel/circular_post_viewmodel.dart';
 import '../dashboard.dart';
 
@@ -58,7 +59,8 @@ class CircularListview extends ConsumerWidget {
                     }
                     return ResponsiveCardList(
                       spacing: 0,
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                      // iPad: wider margin; the card grid keeps the full width.
+                      padding: EdgeInsets.fromLTRB(sidePadding(context), 16, sidePadding(context), 16),
                       itemCount: list.length,
                       itemBuilder: (context, index) {
                         final item = list[index];

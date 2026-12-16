@@ -39,6 +39,8 @@ class AppEndpoint {
   static const manageTrip = "/api/mobile/ManageTripDetails";
   static const updateDailyVisit = "/api/mobile/UpdateDailyVisitWithLocation";
   // Root Tracker — GPS breadcrumbs of a running trip (backend to implement)
+  // HIDDEN: not called while kUploadTripLocations (today_visit_viewmodal.dart)
+  // is false, because the backend API isn't live yet.
   static const saveTripLocations = "/api/mobile/SaveTripLocations";
   static String getTripLocations(String userId, String date) =>
       "api/mobile/GetTripLocations?UserId=$userId&Date=$date";
@@ -57,9 +59,27 @@ class AppEndpoint {
   static const graditServerList = "api/insights/gradit/list-server";
   static const graditServerUpdateFlag = "api/insights/gradit/update-server-flag";
 
+  // Home card: this month's billing + collection totals
+  static const collectionsCurrentMonth = "api/mobile/collections/current-month";
+  // Collections screen + leaderboard: money collected per month of a financial year
+  static const collectionsMonthwise = "api/mobile/collections/monthwise";
+  // Revenue Tracker: company-wide billing / collection / pending per month
+  static const revenueTracker = "api/mobile/revenue-tracker";
+
+  // Payment submissions (payment proof against a pending proforma)
+  static const paymentSubmissions = "api/mobile/payment-submissions";
+  static const paymentSubmissionCustomers = "api/mobile/payment-submissions/customers";
+  static String paymentSubmissionProformas(int customerId) =>
+      "api/mobile/payment-submissions/customers/$customerId/proformas";
+  static const paymentSubmissionExtract = "api/mobile/payment-submissions/extract";
+  static String paymentSubmissionById(int id) => "api/mobile/payment-submissions/$id";
+  static String paymentSubmissionWithdraw(int id) => "api/mobile/payment-submissions/$id/withdraw";
+
   // Exhibitions (trade-show voice demos + leads)
   static const exhibitions = "api/mobile/exhibitions";
   static String exhibitionById(String id) => "api/mobile/exhibitions/$id";
+  /// Active SCORE users to pick the travelling team from (leaders only).
+  static const exhibitionAttendeeOptions = "api/mobile/exhibitions/attendee-options";
   static String exhibitionDemos(String id) => "api/mobile/exhibitions/$id/demos";
   static String exhibitionLeads(String id) => "api/mobile/exhibitions/$id/leads";
   static String exhibitionVoiceTemplates(String id) =>

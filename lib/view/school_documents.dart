@@ -8,6 +8,7 @@ import 'package:sssbuddy/viewModel/schooldocuments_view_model.dart';
 import '../Values/Colors/app_colors.dart';
 import '../auth/model/SchoolDocuments.dart';
 import '../components/SchoolDocumentCard.dart';
+import '../components/master_detail.dart';
 import '../components/toolbar_layout.dart';
 import '../viewModel/demolist_view_model.dart';
 import 'dashboard.dart';
@@ -73,8 +74,8 @@ class SchoolDocuments extends ConsumerWidget {
                       final sections = grouped.entries.toList();
 
                       return ListView.builder(
-                        padding: EdgeInsets.fromLTRB(16, 16, 16,
-                            24 + MediaQuery.paddingOf(context).bottom),
+                        padding: EdgeInsets.fromLTRB(sidePadding(context), 16,
+                            sidePadding(context), 24 + MediaQuery.paddingOf(context).bottom),
                         itemCount: sections.length,
                         itemBuilder: (context, i) {
                           final section = sections[i];

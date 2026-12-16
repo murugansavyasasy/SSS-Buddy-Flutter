@@ -10,6 +10,7 @@ import '../components/ContactSection.dart';
 import '../components/HeaderCard.dart';
 import '../components/SalesSection.dart';
 import '../components/ShippingSection.dart';
+import '../components/master_detail.dart';
 import '../components/toolbar_layout.dart';
 import '../view/customer_list_view.dart';
 import 'customerpo_view.dart';
@@ -42,7 +43,10 @@ class _CustomerInfoScreenState extends ConsumerState<CustomerInfoView> {
                 borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
               ),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(14),
+                padding: EdgeInsets.symmetric(
+                  horizontal: isTablet(context) ? pageSide(context) : 14,
+                  vertical: 14,
+                ),
                 child: CustomerInfoBody(item: widget.item),
               ),
             ),
@@ -51,7 +55,9 @@ class _CustomerInfoScreenState extends ConsumerState<CustomerInfoView> {
             color: Colors.white,
             padding: EdgeInsets.fromLTRB(
                 30, 12, 30, bottomInset > 12 ? bottomInset + 12 : 24),
-            child: SizedBox(
+            child: PageWidth(
+              maxWidth: 480,
+              child: SizedBox(
               height: 52,
               width: double.infinity,
               child: ElevatedButton(
@@ -80,6 +86,7 @@ class _CustomerInfoScreenState extends ConsumerState<CustomerInfoView> {
                   ],
                 ),
               ),
+            ),
             ),
           ),
         ],

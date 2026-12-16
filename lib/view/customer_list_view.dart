@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sssbuddy/view/customer_info_view.dart';
 import '../Values/Colors/app_colors.dart';
 import '../components/customer_card_details.dart';
+import '../components/master_detail.dart';
 import '../components/toolbar_layout.dart';
 import '../viewModel/customer_details_viewmodel.dart';
 import '../viewModel/sales_person_viewmodel.dart';
@@ -122,7 +123,8 @@ class _CustomerListViewState extends ConsumerState<CustomerListView> {
                         child: ResponsiveCardList(
                           physics: const AlwaysScrollableScrollPhysics(),
                           controller: _scrollController,
-                          padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+                          padding: EdgeInsets.fromLTRB(
+                              sidePadding(context), 20, sidePadding(context), 20),
                           spacing: 0,
                           itemCount: list.length,
                           footer: isLoadingMore

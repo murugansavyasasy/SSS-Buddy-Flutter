@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../Values/Colors/app_colors.dart';
 import '../auth/model/OverallTripDetailsModel.dart';
@@ -21,6 +22,29 @@ class TripCard extends StatelessWidget {
     required this.onExpand,
     this.onViewRouteMap,
   });
+
+  /// "09:10 AM"; the date is in the day header. An end on another day gets
+  /// its date too ("08 Dec, 01:15 AM"). Unparsable values are shown as sent.
+  static String? _clock(DateTime? d, String? raw, {DateTime? sameDayAs}) {
+    if (d == null) {
+      final r = raw?.trim() ?? '';
+      return r.isEmpty || r.toLowerCase() == 'null' ? null : r;
+    }
+    final otherDay = sameDayAs != null &&
+        (d.year != sameDayAs.year || d.month != sameDayAs.month || d.day != sameDayAs.day);
+    return DateFormat(otherDay ? 'dd MMM, hh:mm a' : 'hh:mm a').format(d);
+  }
+
+  /// Closed: how long the trip took; still running: when it started.
+  String _subtitle() {
+    final start = trip.startDateTime, end = trip.endDateTime;
+    if (start != null && end != null && end.isAfter(start)) {
+      final d = end.difference(start);
+      final h = d.inHours, m = d.inMinutes % 60;
+      return 'Duration ${h > 0 ? '${h}h ' : ''}${m}m';
+    }
+    return 'Started ${_clock(start, trip.start_time) ?? '—'}';
+  }
 
   double? _toCoord(dynamic value) {
     final s = (value ?? '').toString().trim();
@@ -172,7 +196,7 @@ class TripCard extends StatelessWidget {
                       const SizedBox(height: 2),
 
                       Text(
-                        trip.start_time.trim(),
+                        _subtitle(),
                         style: TextStyle(
                           color:
                           Colors.grey.shade600,
@@ -205,7 +229,7 @@ class TripCard extends StatelessWidget {
 
                 TimeInfo(
                   label: 'Start',
-                  time: trip.start_time,
+                  time: _clock(trip.startDateTime, trip.start_time),
                   icon:
                   Icons.play_circle_outline,
                 ),
@@ -224,7 +248,8 @@ class TripCard extends StatelessWidget {
 
                 TimeInfo(
                   label: 'End',
-                  time: trip.end_time,
+                  time: _clock(trip.endDateTime, trip.end_time, sameDayAs: trip.startDateTime) ??
+                      (isClosed ? null : 'In progress'),
                   icon:
                   Icons.stop_circle_outlined,
                   alignRight: true,
@@ -334,7 +359,7 @@ class TripCard extends StatelessWidget {
 
                     Expanded(
                       child: Text(
-                        '${visits.length} Visited Details',
+                        '${visits.length} ${visits.length == 1 ? 'visit' : 'visits'}',
                         style:
                         const TextStyle(
                           fontSize: 13,

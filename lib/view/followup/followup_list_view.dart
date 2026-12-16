@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../Values/Colors/app_colors.dart';
 import '../../auth/model/FollowUpModel.dart';
+import '../../components/master_detail.dart';
 import '../../components/phone_call.dart';
 import '../../components/toolbar_layout.dart';
 import '../../core/notifications/local_notifications.dart';
@@ -144,7 +145,9 @@ class _FollowUpListViewState extends ConsumerState<FollowUpListView> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 16, 12, 8),
+          // Tabs have a 4pt inset of their own, so they line up with the cards.
+          padding: EdgeInsets.fromLTRB(
+              sidePadding(context) - 4, 16, sidePadding(context) - 4, 8),
           child: Row(
             children: [
               _tabTile(_Tab.overdue, 'Overdue', overdueColor, groups, tab),
@@ -158,7 +161,9 @@ class _FollowUpListViewState extends ConsumerState<FollowUpListView> {
           child: items.isEmpty
               ? _empty(tab, all.isEmpty)
               : ResponsiveCardList(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  // iPad: wider margins; the list itself goes multi-column.
+                  padding: EdgeInsets.fromLTRB(
+                      sidePadding(context), 8, sidePadding(context), 96),
                   itemCount: items.length,
                   spacing: 10,
                   itemBuilder: (_, i) {
