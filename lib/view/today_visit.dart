@@ -11,6 +11,7 @@ import '../components/toolbar_layout.dart';
 import '../core/storage/secure_storage.dart';
 import '../viewModel/today_visit_viewmodal.dart';
 import '../components/form_width.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 class TodayVisitPage extends ConsumerStatefulWidget {
   const TodayVisitPage({super.key});
@@ -352,8 +353,9 @@ class _TodayVisitPageState extends ConsumerState<TodayVisitPage> {
     return Stack(
       children: [
     Scaffold(
+      resizeToAvoidBottomInset: false, // KeyboardInsetPadding handles it
       backgroundColor: AppColors.primary,
-      body: Column(
+      body: KeyboardInsetPadding(child: Column(
         children: [
           ToolbarLayout(
             title: "Today Visit",
@@ -483,7 +485,7 @@ class _TodayVisitPageState extends ConsumerState<TodayVisitPage> {
             ),
           ),
         ],
-      ),
+      )),
     ),
         if (_loaderText != null) _TripLoader(text: _loaderText!),
       ],

@@ -10,6 +10,7 @@ import '../viewModel/addAdvace_tour_viewmodal.dart';
 import '../viewModel/login_view_model.dart';
 import 'advance_tour_expense.dart';
 import '../components/form_width.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 class AddAdvanceTourExpense extends ConsumerStatefulWidget {
   final Advancetourexpensemodel? editData;
@@ -331,8 +332,9 @@ class _AddAdvanceTourExpenseState extends ConsumerState<AddAdvanceTourExpense> {
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
+        resizeToAvoidBottomInset: false, // KeyboardInsetPadding handles it
         backgroundColor: AppColors.primary,
-        body: Column(
+        body: KeyboardInsetPadding(child: Column(
           children: [
             ToolbarLayout(
               title: "Add Tour Expense",
@@ -607,7 +609,7 @@ class _AddAdvanceTourExpenseState extends ConsumerState<AddAdvanceTourExpense> {
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }

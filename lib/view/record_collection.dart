@@ -21,6 +21,7 @@ import '../components/toolbar_layout.dart';
 import '../viewModel/invoice_dd_viewmodel.dart';
 import '../viewModel/login_view_model.dart';
 import 'dashboard.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 enum PaymentMode { none, cash, cheque, neft, rtgs, bankTransfer, upi, pdc }
 
@@ -671,8 +672,9 @@ class _RecordCollectionState extends ConsumerState<RecordCollection> {
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
+        resizeToAvoidBottomInset: false, // KeyboardInsetPadding handles it
         backgroundColor: AppColors.primary,
-        body: Column(
+        body: KeyboardInsetPadding(child: Column(
           children: [
             const ToolbarLayout(
               title: "Create Record Collection",
@@ -831,7 +833,7 @@ class _RecordCollectionState extends ConsumerState<RecordCollection> {
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }

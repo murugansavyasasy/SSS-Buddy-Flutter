@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../../../auth/model/ExhibitionModel.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Design system (Exhibition Demos App spec)
@@ -412,9 +413,10 @@ class ExPage extends StatelessWidget {
       child: AnnotatedRegion<SystemUiOverlayStyle>(
         value: exHeaderOverlay,
         child: Scaffold(
+          resizeToAvoidBottomInset: false, // KeyboardInsetPadding handles it
           backgroundColor: exHeaderBase,
           floatingActionButton: floatingActionButton,
-          body: Column(
+          body: KeyboardInsetPadding(child: Column(
             children: [
               ExGradientHeader(
                 padding: EdgeInsets.fromLTRB(pad - 8, 8, pad, 18),
@@ -487,7 +489,7 @@ class ExPage extends StatelessWidget {
                 ),
               ),
             ],
-          ),
+          )),
         ),
       ),
     );

@@ -7,6 +7,7 @@ import '../../viewModel/exhibition_viewmodel.dart';
 import 'showcase/sc_spotlight.dart';
 import 'showcase/showcase_content.dart';
 import 'widget/exhibition_common.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 /// POST /api/mobile/exhibitions. Pops with the created [Exhibition].
 /// With [initial] it edits that exhibition instead (PUT) and pops with true.
@@ -304,8 +305,9 @@ class _ExhibitionCreateViewState extends ConsumerState<ExhibitionCreateView> {
         child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: exHeaderOverlay,
           child: Scaffold(
+            resizeToAvoidBottomInset: false, // KeyboardInsetPadding handles it
             backgroundColor: exHeaderBase,
-            body: Column(
+            body: KeyboardInsetPadding(child: Column(
               children: [
                 ExGradientHeader(
                   // Same header inset as ExPage on iPad; phone keeps the default.
@@ -415,7 +417,7 @@ class _ExhibitionCreateViewState extends ConsumerState<ExhibitionCreateView> {
                     onNext: _step == _review ? _save : _next,
                   ),
               ],
-            ),
+            )),
           ),
         ),
       ),

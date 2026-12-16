@@ -42,8 +42,33 @@ class AppRoot extends StatefulWidget  {
   State<StatefulWidget> createState() => _AppRootState();
 }
 
-class _AppRootState extends State<AppRoot> {
+class _AppRootState extends State<AppRoot> with WidgetsBindingObserver {
   Key _key = UniqueKey();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Samsung keyboards can leave a stale bottom inset when the app goes to the
+  // background with a field focused; drop focus so the keyboard really closes.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Not on `inactive`: that also fires for the notification shade and
+    // permission dialogs, where the keyboard should stay up.
+    if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused) {
+      FocusManager.instance.primaryFocus?.unfocus();
+    }
+  }
+
   void restartApp() {
     setState(() {
       _key = UniqueKey();
