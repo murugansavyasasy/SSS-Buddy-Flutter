@@ -15,6 +15,7 @@ import '../components/toolbar_layout.dart';
 import '../provider/user_session_provider.dart';
 import '../viewModel/demolist_edit_viewmodel.dart';
 import '../viewModel/demolist_view_model.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 /// Edit a demo: school name and parent numbers (the principal number is
 /// fixed once the demo is created). Same look as Create Demo.
@@ -65,8 +66,9 @@ class _DemolistEditViewState extends ConsumerState<DemolistEditView> {
     final state = ref.watch(demolistEditProvider);
 
     return Scaffold(
+      resizeToAvoidBottomInset: false, // KeyboardInsetPadding handles it
       backgroundColor: AppColors.primary,
-      body: Column(
+      body: KeyboardInsetPadding(child: Column(
         children: [
           const ToolbarLayout(
             title: "Edit Demo",
@@ -121,7 +123,7 @@ class _DemolistEditViewState extends ConsumerState<DemolistEditView> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 

@@ -14,6 +14,7 @@ import '../../components/master_detail.dart';
 import '../../core/network/DioClient.dart';
 import '../../viewModel/payment_submission_viewmodel.dart';
 import 'widget/payment_common.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 /// Submit payment in four steps: School → Proforma → Proof (AI reads it) →
 /// Check details. Pops with the new [PaymentSubmission].
@@ -385,8 +386,9 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
       },
       child: PsTheme(
         child: Scaffold(
+          resizeToAvoidBottomInset: false, // KeyboardInsetPadding handles it
           backgroundColor: psPageBg,
-          body: Column(
+          body: KeyboardInsetPadding(child: Column(
             children: [
               PsHeader(
                 title: 'Submit payment',
@@ -423,7 +425,7 @@ class _PaymentSubmitViewState extends ConsumerState<PaymentSubmitView> {
               ),
               ?_bottomBar(),
             ],
-          ),
+          )),
         ),
       ),
     );

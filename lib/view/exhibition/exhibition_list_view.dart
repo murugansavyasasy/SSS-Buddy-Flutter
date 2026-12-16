@@ -11,6 +11,7 @@ import 'exhibition_detail_view.dart';
 import 'widget/exhibition_charts.dart';
 import 'widget/exhibition_overview.dart';
 import 'widget/exhibition_common.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 enum _Filter { all, active, completed }
 
@@ -430,7 +431,11 @@ class _SplitScaffold extends StatelessWidget {
   Widget build(BuildContext context) => ExTheme(
         child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: exHeaderOverlay,
-          child: Scaffold(backgroundColor: exHeaderBase, body: child),
+          child: Scaffold(
+            backgroundColor: exHeaderBase,
+            resizeToAvoidBottomInset: false, // KeyboardInsetPadding handles it
+            body: KeyboardInsetPadding(child: child),
+          ),
         ),
       );
 }

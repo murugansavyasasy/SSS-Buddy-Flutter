@@ -11,6 +11,7 @@ import '../../viewModel/followup_viewmodel.dart';
 import '../../viewModel/schollname_dd_viewmodel.dart';
 import 'widget/followup_common.dart';
 import 'widget/followup_sheets.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 class FollowUpFormView extends ConsumerStatefulWidget {
   final FollowUpFormArgs args;
@@ -149,8 +150,9 @@ class _FollowUpFormViewState extends ConsumerState<FollowUpFormView> {
         statusBarIconBrightness: Brightness.light,
       ),
       child: Scaffold(
+        resizeToAvoidBottomInset: false, // KeyboardInsetPadding handles it
         backgroundColor: AppColors.primary,
-        body: Column(
+        body: KeyboardInsetPadding(child: Column(
           children: [
             ToolbarLayout(
               title: _readOnly
@@ -308,7 +310,7 @@ class _FollowUpFormViewState extends ConsumerState<FollowUpFormView> {
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }

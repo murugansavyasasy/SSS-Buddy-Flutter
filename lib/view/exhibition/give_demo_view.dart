@@ -15,6 +15,7 @@ import 'widget/exhibition_common.dart';
 import 'widget/demo_audio.dart';
 import 'widget/exhibition_sheets.dart';
 import 'widget/voice_recorder_panel.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 /// What the Give Demo flow hands back after a successful send.
 class GiveDemoResult {
@@ -378,8 +379,9 @@ class _GiveDemoViewState extends ConsumerState<GiveDemoView> {
         child: AnnotatedRegion<SystemUiOverlayStyle>(
           value: exHeaderOverlay,
           child: Scaffold(
+            resizeToAvoidBottomInset: false, // KeyboardInsetPadding handles it
             backgroundColor: exHeaderBase,
-            body: Column(
+            body: KeyboardInsetPadding(child: Column(
               children: [
                 _header(wide),
                 Expanded(
@@ -440,7 +442,7 @@ class _GiveDemoViewState extends ConsumerState<GiveDemoView> {
                   ),
                 ),
               ],
-            ),
+            )),
           ),
         ),
       ),

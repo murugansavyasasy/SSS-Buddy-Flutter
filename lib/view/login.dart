@@ -12,6 +12,7 @@ import '../utils/routes/routes_name.dart';
 import '../viewModel/login_view_model.dart';
 import '../components/form_width.dart';
 import '../components/app_motion.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -242,9 +243,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         statusBarIconBrightness: Brightness.light,
       ),
       child: Scaffold(
-        resizeToAvoidBottomInset: true,
+        resizeToAvoidBottomInset: false,
         backgroundColor: const Color(0xFFF4F6FA),
-        body: SafeArea(
+        body: KeyboardInsetPadding(child: SafeArea(
           top: false,
           child: Column(
             children: [
@@ -493,7 +494,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
             ],
           ),
-        ),
+        )),
       ),
     );
   }

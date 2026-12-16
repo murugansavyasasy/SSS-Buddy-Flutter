@@ -9,6 +9,7 @@ import '../../viewModel/payment_submission_viewmodel.dart';
 import 'payment_submission_detail_view.dart';
 import 'payment_submit_view.dart';
 import 'widget/payment_common.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 /// Payment submissions: what the account manager (and their team)
 /// submitted and where each one stands. Entry point for "Submit payment".
@@ -305,8 +306,9 @@ class _PaymentSubmissionsViewState extends ConsumerState<PaymentSubmissionsView>
 
     return PsTheme(
       child: Scaffold(
+        resizeToAvoidBottomInset: false, // KeyboardInsetPadding handles it
         backgroundColor: psPageBg,
-        body: Column(
+        body: KeyboardInsetPadding(child: Column(
           children: [
             header,
             if (split)
@@ -338,7 +340,7 @@ class _PaymentSubmissionsViewState extends ConsumerState<PaymentSubmissionsView>
               bottomBar,
             ],
           ],
-        ),
+        )),
       ),
     );
   }

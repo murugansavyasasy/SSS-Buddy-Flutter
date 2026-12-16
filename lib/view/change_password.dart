@@ -10,6 +10,7 @@ import '../viewModel/changepassword_view_model.dart';
 import 'dashboard.dart';
 import '../viewModel/login_view_model.dart';
 import '../components/form_width.dart';
+import 'package:sssbuddy/components/keyboard_inset_padding.dart';
 
 class ChangePassword extends ConsumerStatefulWidget {
   const ChangePassword({super.key});
@@ -309,9 +310,9 @@ class _ChangePasswordState extends ConsumerState<ChangePassword> {
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        resizeToAvoidBottomInset: true,
+        resizeToAvoidBottomInset: false,
         backgroundColor: AppColors.primary,
-        body: Column(
+        body: KeyboardInsetPadding(child: Column(
           children: [
             const ToolbarLayout(
               title: "Change Password",
@@ -459,7 +460,7 @@ class _ChangePasswordState extends ConsumerState<ChangePassword> {
               ),
             ),
           ],
-        ),
+        )),
       ),
     );
   }
